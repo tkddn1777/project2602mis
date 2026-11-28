@@ -1,0 +1,49 @@
+# ── Dependencies ──
+node_modules/
+
+# ── Build output ──
+dist/
+build/
+coverage/
+
+# ── Secrets / environment ──
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ── Logs ──
+*.log
+logs/
+
+# ── Uploaded files ──
+uploads/
+upload/
+**/public/uploads/
+
+# ── Database data & dumps ──
+# Migration/DDL scripts (backend/migrations/*.sql, design/*.sql) are source and stay tracked.
+.data/
+*.dump
+*.sql.gz
+*.sql.zip
+*dump*.sql
+*backup*.sql
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+
+# ── Local working files ──
+Intent-Plan.md
+*.tmp
+*.swp
+
+# ── OS / editor ──
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

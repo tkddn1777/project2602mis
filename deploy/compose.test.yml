@@ -1,0 +1,17 @@
+# 일회용 MariaDB. 스키마 위반 거부 시험(트리거, 제약)에 쓴다. 팀 DB에는 연결하지 않는다.
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: ${TEST_DB_ROOT_PASSWORD:?set TEST_DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: digital_sasu_test
+    ports:
+      - "13306:3306"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

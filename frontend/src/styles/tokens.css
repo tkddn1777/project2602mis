@@ -1,0 +1,95 @@
+:root{
+  color-scheme: light;
+  /* 중립 */
+  --bg:#F5F6F8;
+  --surface:#FFFFFF;
+  --surface-2:#F0F2F5;
+  --surface-3:#E6E9EE;
+  --border:#D6DBE2;
+  --border-strong:#A9B2BF;
+  --text:#171C24;
+  --text-2:#47505E;
+  --text-3:#626B79;
+  --text-inverse:#FFFFFF;
+
+  /* 브랜드·주 행동 (상태 색이 아님) */
+  --primary:#2350C8;
+  --primary-hover:#1B3FA0;
+  --primary-soft:#E9EFFC;
+  --primary-border:#B6C7F2;
+  --on-primary:#FFFFFF;
+  --focus:#2350C8;
+
+  /* 상태 3계열 (SD_02 §12 — 3종 이상 늘리지 않는다) */
+  --block-fg:#B42318;      /* 차단 G# */
+  --block-strong:#D92D20;
+  --block-bg:#FEF1EF;
+  --block-border:#F2B8B0;
+
+  --wait-fg:#8A5300;       /* 보류·대기 */
+  --wait-bg:#FFF5D9;
+  --wait-border:#EBCB7B;
+
+  --done-fg:#3C4553;       /* 완료·정상 = 중립 */
+  --done-bg:#EDF0F3;
+  --done-border:#CBD1DA;
+
+  /* 근거 조문 (브랜드 계열 재사용) */
+  --cite-fg:#1E4FB8;
+  --cite-bg:#EAF0FD;
+  --cite-border:#B6C7F2;
+
+  /* 클론 영역 경계 (내부는 실제 프로그램 스타일) */
+  --clone-frame:#7A8494;
+  --clone-label-bg:#3A4250;
+  --clone-label-fg:#FFFFFF;
+
+  /* 그림자·스크림 */
+  --shadow-1:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --shadow-2:0 4px 8px -2px rgba(16,24,40,.10),0 2px 4px -2px rgba(16,24,40,.06);
+  --shadow-3:0 16px 32px -8px rgba(16,24,40,.22);
+  --scrim:rgba(15,20,28,.40);
+
+  /* 타이포 */
+  --font-sans:"Pretendard","IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono","D2Coding",ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  /* 간격 (4px 기반) */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px;
+
+  /* 반경 */
+  --r-sm:4px; --r-md:6px; --r-lg:10px; --r-pill:999px;
+}
+
+/* 다크 — OS 설정 (사용자가 라이트를 고정하지 않았을 때) */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0F1318; --surface:#161B22; --surface-2:#1C222B; --surface-3:#252C37;
+    --border:#2E3642; --border-strong:#4A5464;
+    --text:#E7EBF0; --text-2:#B4BCC8; --text-3:#959EAB; --text-inverse:#0F1318;
+    --primary:#6C95F5; --primary-hover:#8FB0FA; --primary-soft:#1A2744; --primary-border:#2F4A86; --on-primary:#0B1220; --focus:#8FB0FA;
+    --block-fg:#FF9B8F; --block-strong:#F06A5B; --block-bg:#2C1714; --block-border:#6B2A22;
+    --wait-fg:#F2C063; --wait-bg:#2A2110; --wait-border:#6A5217;
+    --done-fg:#C3CAD4; --done-bg:#222933; --done-border:#3A4350;
+    --cite-fg:#9AB8FA; --cite-bg:#18243D; --cite-border:#2F4A86;
+    --clone-frame:#6B7584; --clone-label-bg:#C9D0DA; --clone-label-fg:#0F1318;
+    --shadow-1:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 4px 10px rgba(0,0,0,.45); --shadow-3:0 16px 40px rgba(0,0,0,.6);
+    --scrim:rgba(0,0,0,.6);
+  }
+}
+/* 다크 — 수동 선택 */
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0F1318; --surface:#161B22; --surface-2:#1C222B; --surface-3:#252C37;
+  --border:#2E3642; --border-strong:#4A5464;
+  --text:#E7EBF0; --text-2:#B4BCC8; --text-3:#959EAB; --text-inverse:#0F1318;
+  --primary:#6C95F5; --primary-hover:#8FB0FA; --primary-soft:#1A2744; --primary-border:#2F4A86; --on-primary:#0B1220; --focus:#8FB0FA;
+  --block-fg:#FF9B8F; --block-strong:#F06A5B; --block-bg:#2C1714; --block-border:#6B2A22;
+  --wait-fg:#F2C063; --wait-bg:#2A2110; --wait-border:#6A5217;
+  --done-fg:#C3CAD4; --done-bg:#222933; --done-border:#3A4350;
+  --cite-fg:#9AB8FA; --cite-bg:#18243D; --cite-border:#2F4A86;
+  --clone-frame:#6B7584; --clone-label-bg:#C9D0DA; --clone-label-fg:#0F1318;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 4px 10px rgba(0,0,0,.45); --shadow-3:0 16px 40px rgba(0,0,0,.6);
+  --scrim:rgba(0,0,0,.6);
+}

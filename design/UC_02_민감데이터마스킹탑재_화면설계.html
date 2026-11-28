@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UC2 데이터 탑재 화면</title>
+<meta name="description" content="UC2 민감 데이터 마스킹·탑재 — 초기 대시보드, SSO 로그인, IT 작업 목록, 학습 데이터 비식별 탑재 화면(S1) 프로토타입과 화면 명세">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   디자인 토큰 — SD_05 스타일가이드와 동일 (값 변경 금지)
+   ========================================================= */
+:root{
+  color-scheme: light;
+  --bg:#F5F6F8; --surface:#FFFFFF; --surface-2:#F0F2F5; --surface-3:#E6E9EE;
+  --border:#D6DBE2; --border-strong:#A9B2BF;
+  --text:#171C24; --text-2:#47505E; --text-3:#626B79; --text-inverse:#FFFFFF;
+  --primary:#2350C8; --primary-hover:#1B3FA0; --primary-soft:#E9EFFC; --primary-border:#B6C7F2; --on-primary:#FFFFFF; --focus:#2350C8;
+  --block-fg:#B42318; --block-strong:#D92D20; --block-bg:#FEF1EF; --block-border:#F2B8B0;
+  --wait-fg:#8A5300; --wait-bg:#FFF5D9; --wait-border:#EBCB7B;
+  --done-fg:#3C4553; --done-bg:#EDF0F3; --done-border:#CBD1DA;
+  --cite-fg:#1E4FB8; --cite-bg:#EAF0FD; --cite-border:#B6C7F2;
+  --clone-frame:#7A8494; --clone-label-bg:#3A4250; --clone-label-fg:#FFFFFF;
+  --shadow-1:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --shadow-2:0 4px 8px -2px rgba(16,24,40,.10),0 2px 4px -2px rgba(16,24,40,.06);
+  --shadow-3:0 16px 32px -8px rgba(16,24,40,.22);
+  --scrim:rgba(15,20,28,.40);
+  --font-sans:"Pretendard","IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono","D2Coding",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px;
+  --r-sm:4px; --r-md:6px; --r-lg:10px; --r-pill:999px;
+  --dur-fast:120ms; --dur-base:200ms;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0F1318; --surface:#161B22; --surface-2:#1C222B; --surface-3:#252C37;
+    --border:#2E3642; --border-strong:#4A5464;
+    --text:#E7EBF0; --text-2:#B4BCC8; --text-3:#959EAB; --text-inverse:#0F1318;
+    --primary:#6C95F5; --primary-hover:#8FB0FA; --primary-soft:#1A2744; --primary-border:#2F4A86; --on-primary:#0B1220; --focus:#8FB0FA;
+    --block-fg:#FF9B8F; --block-strong:#F06A5B; --block-bg:#2C1714; --block-border:#6B2A22;
+    --wait-fg:#F2C063; --wait-bg:#2A2110; --wait-border:#6A5217;
+    --done-fg:#C3CAD4; --done-bg:#222933; --done-border:#3A4350;
+    --cite-fg:#9AB8FA; --cite-bg:#18243D; --cite-border:#2F4A86;
+    --clone-frame:#6B7584; --clone-label-bg:#C9D0DA; --clone-label-fg:#0F1318;
+    --shadow-1:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 4px 10px rgba(0,0,0,.45); --shadow-3:0 16px 40px rgba(0,0,0,.6);
+    --scrim:rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0F1318; --surface:#161B22; --surface-2:#1C222B; --surface-3:#252C37;
+  --border:#2E3642; --border-strong:#4A5464;
+  --text:#E7EBF0; --text-2:#B4BCC8; --text-3:#959EAB; --text-inverse:#0F1318;
+  --primary:#6C95F5; --primary-hover:#8FB0FA; --primary-soft:#1A2744; --primary-border:#2F4A86; --on-primary:#0B1220; --focus:#8FB0FA;
+  --block-fg:#FF9B8F; --block-strong:#F06A5B; --block-bg:#2C1714; --block-border:#6B2A22;
+  --wait-fg:#F2C063; --wait-bg:#2A2110; --wait-border:#6A5217;
+  --done-fg:#C3CAD4; --done-bg:#222933; --done-border:#3A4350;
+  --cite-fg:#9AB8FA; --cite-bg:#18243D; --cite-border:#2F4A86;
+  --clone-frame:#6B7584; --clone-label-bg:#C9D0DA; --clone-label-fg:#0F1318;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 4px 10px rgba(0,0,0,.45); --shadow-3:0 16px 40px rgba(0,0,0,.6);
+  --scrim:rgba(0,0,0,.6);
+}
+
+/* =========================================================
+   기본
+   ========================================================= */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--primary)}
+code,.mono{font-family:var(--font-mono);font-size:.92em}
+code{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 4px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1,h2,h3,h4{margin:0;line-height:1.35}
+p{margin:0 0 var(--sp-3)}
+.muted{color:var(--text-3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* =========================================================
+   SD_05 컴포넌트 (ds-*) — 스타일가이드 정의 그대로
+   ========================================================= */
+.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color var(--dur-fast),border-color var(--dur-fast)}
+.ds-btn:hover{background:var(--surface-2)}
+.ds-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.ds-btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.ds-btn.quiet{border-color:transparent;background:transparent;color:var(--primary)}
+.ds-btn.quiet:hover{background:var(--primary-soft)}
+.ds-btn.sm{min-height:28px;padding:0 10px;font-size:13px}
+.ds-btn.lg{min-height:44px;padding:0 20px;font-size:15px}
+.ds-btn[aria-disabled="true"]{background:var(--surface-2);border-color:var(--border);color:var(--text-3);cursor:not-allowed;border-style:dashed}
+.ds-btn[aria-disabled="true"]:hover{background:var(--surface-2)}
+.ds-c4{display:inline-flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;justify-content:flex-end}
+.ds-c4 .why{font-size:13px;color:var(--block-fg);display:inline-flex;gap:6px;align-items:baseline}
+.ds-c4 .why.neutral{color:var(--text-3)}
+.ds-c4 .why .gid{font-family:var(--font-mono);font-weight:600}
+.ds-btnbar{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+
+.ds-field{display:grid;gap:4px}
+.ds-field>label,.ds-field>.lbl{font-size:13px;font-weight:600;color:var(--text-2)}
+.ds-input,.ds-select,.ds-textarea{font:inherit;font-size:14px;min-height:36px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text);width:100%}
+.ds-textarea{padding:8px 10px;min-height:72px;resize:vertical;line-height:1.6}
+.ds-input:focus,.ds-select:focus,.ds-textarea:focus{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+.ds-input[aria-invalid="true"],.ds-textarea[aria-invalid="true"]{border-color:var(--block-strong);border-width:2px}
+.ds-help{font-size:12.5px;color:var(--text-3)}
+.ds-ferr{font-size:12.5px;color:var(--block-fg);font-weight:600}
+.ds-inline-warn{font-size:13px;color:var(--wait-fg);background:var(--wait-bg);border:1px solid var(--wait-border);border-radius:var(--r-md);padding:6px 10px}
+.ds-inline-note{font-size:13px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:6px 10px}
+.ds-radio,.ds-check{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin-right:var(--sp-4);cursor:pointer}
+.ds-radio input,.ds-check input{accent-color:var(--primary);width:16px;height:16px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+
+.ds-badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--r-sm);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;border:1px solid}
+.ds-badge .gid{font-family:var(--font-mono);font-weight:600;opacity:.9}
+.ds-badge.block{color:var(--block-fg);background:var(--block-bg);border-color:var(--block-border)}
+.ds-badge.wait{color:var(--wait-fg);background:var(--wait-bg);border-color:var(--wait-border)}
+.ds-badge.done{color:var(--done-fg);background:var(--done-bg);border-color:var(--done-border)}
+.ds-badge.draft{color:var(--text-2);background:transparent;border-color:var(--border-strong);border-style:dashed}
+
+.ds-mask{font-family:var(--font-mono);font-size:13.5px;letter-spacing:.02em}
+
+.ds-rail{list-style:none;margin:0;padding:0;display:flex;align-items:stretch;flex-wrap:wrap}
+.ds-rail li{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 9px;font-size:13px;color:var(--text-2);position:relative;border:1.5px solid transparent;border-radius:var(--r-md);white-space:nowrap;cursor:pointer}
+.ds-rail li + li::before{content:"";width:14px;height:1.5px;background:var(--border-strong);position:absolute;left:-10px;top:50%}
+.ds-rail li + li{margin-left:12px}
+.ds-rail .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--surface-3);color:var(--text-2);flex:none}
+.ds-rail .st{font-size:11.5px;font-weight:600;color:var(--text-3)}
+.ds-rail li[data-state="done"] .n{background:var(--text-2);color:var(--surface)}
+.ds-rail li[data-state="current"]{border-color:var(--primary);color:var(--text);font-weight:600;background:var(--surface)}
+.ds-rail li[data-state="current"] .n{background:var(--primary);color:var(--on-primary)}
+.ds-rail li[data-state="current"] .st{color:var(--primary)}
+.ds-rail li[data-state="blocked"]{border-color:var(--block-strong);color:var(--block-fg);font-weight:600;background:var(--block-bg)}
+.ds-rail li[data-state="blocked"] .n{background:var(--block-strong);color:#fff}
+.ds-rail li[data-state="blocked"] .st{color:var(--block-fg);font-family:var(--font-mono)}
+.ds-rail li[data-state="todo"]{color:var(--text-3)}
+.ds-rail li[data-state="todo"] .n{background:transparent;border:1.5px dashed var(--border-strong);color:var(--text-3)}
+
+.ds-gate{border:1px solid var(--block-border);border-left:4px solid var(--block-strong);background:var(--block-bg);border-radius:var(--r-md);padding:var(--sp-4) var(--sp-5);color:var(--text);scroll-margin-top:170px}
+.ds-gate:focus{outline:2px solid var(--block-strong);outline-offset:2px}
+.ds-gate.flash{animation:gateflash .9s ease-out 1}
+@keyframes gateflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--block-strong) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.ds-gate .hd{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3);flex-wrap:wrap}
+.ds-gate .gid{font-family:var(--font-mono);font-weight:700;font-size:12.5px;color:#fff;background:var(--block-strong);padding:2px 8px;border-radius:var(--r-sm)}
+.ds-gate .ttl{font-weight:700;font-size:15px;color:var(--block-fg)}
+.ds-gate .var{margin-left:auto;font-size:11.5px;color:var(--text-3);border:1px solid var(--block-border);padding:1px 8px;border-radius:var(--r-pill);background:var(--surface)}
+.ds-gate dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+.ds-gate dt{color:var(--text-2);font-weight:600}
+.ds-gate dd{margin:0}
+.ds-gate .me{font-size:11.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border:1px solid var(--primary-border);padding:0 6px;border-radius:var(--r-sm);margin-left:6px}
+.ds-gate .sent{font-size:13px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.ds-cite{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:var(--r-pill);border:1px solid var(--cite-border);background:var(--cite-bg);color:var(--cite-fg);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ds-cite:hover{border-color:var(--cite-fg)}
+.ds-cite .sec{font-family:var(--font-mono);font-size:11.5px}
+.ds-cite.unlinked{background:transparent;color:var(--block-fg);border:1px dashed var(--block-strong)}
+.ds-cite.edit::after{content:"편집";font-size:10.5px;padding:0 5px;margin-left:2px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--cite-border)}
+
+.ds-table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface)}
+.ds-table th,.ds-table td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+.ds-table thead th{font-size:12px;color:var(--text-2);background:var(--surface-2);font-weight:600;white-space:nowrap}
+.ds-table td.reason{color:var(--text-2);font-weight:600}
+.ds-table tr.hl td{background:var(--block-bg)}
+.ds-table tr:last-child td{border-bottom:0}
+.ds-table td.num,.ds-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
+
+/* =========================================================
+   앱 셸
+   ========================================================= */
+.topbar{position:sticky;top:0;z-index:40;height:56px;display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-6);background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.brand .mark{width:28px;height:28px;border-radius:7px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700;font-size:14px}
+.brand b{font-size:15px}
+.brand small{font-size:11.5px;color:var(--text-3);font-weight:500;margin-left:2px}
+.gnav{display:flex;gap:2px;margin-left:var(--sp-4)}
+.gnav button{font:inherit;font-size:13.5px;padding:7px 12px;border-radius:var(--r-md);background:none;border:0;color:var(--text-2);cursor:pointer}
+.gnav button:hover{background:var(--surface-2);color:var(--text)}
+.gnav button[aria-current="page"]{color:var(--primary);background:var(--primary-soft);font-weight:600}
+.gnav button[aria-disabled="true"]{color:var(--text-3);cursor:not-allowed;background:none}
+.spacer{flex:1}
+.theme-btn{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer}
+.user{position:relative}
+.user-btn{display:flex;align-items:center;gap:8px;font:inherit;padding:4px 8px 4px 4px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.user-btn .av{width:28px;height:28px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--text-2)}
+.user-btn .nm{font-size:13px;font-weight:600;text-align:left;line-height:1.2}
+.user-btn .nm small{display:block;font-size:11px;color:var(--text-3);font-weight:500}
+.menu{position:absolute;right:0;top:calc(100% + 6px);width:260px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:var(--sp-2);z-index:50}
+.menu .who{padding:var(--sp-3);border-bottom:1px solid var(--border);margin-bottom:var(--sp-2);font-size:13px}
+.menu .who b{display:block;font-size:14px}
+.menu button{display:block;width:100%;text-align:left;font:inherit;font-size:13.5px;padding:8px var(--sp-3);border:0;background:none;color:var(--text);border-radius:var(--r-md);cursor:pointer}
+.menu button:hover{background:var(--surface-2)}
+
+.page{max-width:1320px;margin:0 auto;padding:var(--sp-8) var(--sp-8) var(--sp-16)}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;margin-bottom:var(--sp-6)}
+.page-head h1{font-size:22px}
+.page-head p{margin:4px 0 0;color:var(--text-2)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-1)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.card-h h2{font-size:16px}
+.card-h .sub{font-size:12.5px;color:var(--text-3)}
+.card-b{padding:var(--sp-5)}
+.eyebrow{font-size:12px;font-weight:600;color:var(--primary);letter-spacing:.04em;margin-bottom:var(--sp-1)}
+
+/* 대시보드 — 비로그인 */
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--sp-6);align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-8);box-shadow:var(--shadow-1);margin-bottom:var(--sp-6)}
+.hero h1{font-size:28px;letter-spacing:-.01em;margin-bottom:var(--sp-3)}
+.hero p{color:var(--text-2);font-size:15px;line-height:1.7}
+.promise{display:grid;gap:var(--sp-2)}
+.promise div{display:grid;grid-template-columns:44px 1fr;gap:var(--sp-3);align-items:start;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg)}
+.promise .k{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-2);background:var(--surface-3);border-radius:var(--r-sm);text-align:center;padding:2px 0}
+.promise b{display:block;font-size:13.5px}
+.promise span{font-size:12.5px;color:var(--text-3)}
+.feat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4)}
+.feat{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5);position:relative}
+.feat.scope{border:2px solid var(--primary)}
+.feat .top{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.feat .uc{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:1px 7px;border-radius:var(--r-sm);background:var(--surface-3);color:var(--text-2)}
+.feat .scr{font-family:var(--font-mono);font-size:11.5px;color:var(--text-3);margin-left:auto}
+.feat h3{font-size:16px}
+.feat p{font-size:13.5px;color:var(--text-2);margin:0;flex:1}
+.feat .role{font-size:12.5px;color:var(--text-3)}
+.feat .ft{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);border-top:1px solid var(--border);padding-top:var(--sp-3);margin-top:var(--sp-1);flex-wrap:wrap}
+.feat .ft .why{font-size:12.5px;color:var(--text-3)}
+.flow{display:flex;align-items:stretch;gap:var(--sp-2);flex-wrap:wrap}
+.flow .p{flex:1;min-width:150px;border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3);background:var(--bg)}
+.flow .p b{display:block;font-size:13px}
+.flow .p span{font-size:12px;color:var(--text-3)}
+.flow .p .id{font-family:var(--font-mono);font-size:11.5px;color:var(--text-2);font-weight:700}
+.flow .p.on{border-color:var(--primary);background:var(--primary-soft)}
+.flow .ar{align-self:center;color:var(--text-3);font-size:13px}
+.flow .par{display:grid;gap:var(--sp-2);flex:1;min-width:150px}
+
+/* 대시보드 — 로그인 */
+.dash{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--sp-6);align-items:start}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-6)}
+.tile{font:inherit;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow-1);color:var(--text)}
+.tile:hover{border-color:var(--border-strong)}
+.tile[aria-pressed="true"]{border-color:var(--primary);outline:1px solid var(--primary)}
+.tile .lb{font-size:12.5px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.tile .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px}
+.tile .v small{font-size:13px;font-weight:500;color:var(--text-3);margin-left:2px}
+.req{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--sp-3);align-items:center;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.req:last-child{border-bottom:0}
+.req .t{font-weight:600;font-size:14px}
+.req .d{font-size:12.5px;color:var(--text-3)}
+.filters{display:flex;gap:4px;flex-wrap:wrap}
+.filters button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
+.side .card+.card{margin-top:var(--sp-4)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:13px}
+.kv span:nth-child(odd){color:var(--text-2)}
+.rules{margin:0;padding-left:18px;font-size:13px;color:var(--text-2)}
+.rules li{margin-bottom:6px}
+.rules b{color:var(--text)}
+.empty{padding:var(--sp-8);text-align:center;color:var(--text-3);font-size:13.5px}
+
+/* 저작 화면 (S2) */
+.ed-head{position:sticky;top:56px;z-index:30;background:var(--surface);border-bottom:1px solid var(--border)}
+.ed-head-in{max-width:1320px;margin:0 auto;padding:var(--sp-3) var(--sp-8);display:flex;flex-direction:column;gap:var(--sp-2)}
+.crumb{font-size:12.5px;color:var(--text-3);display:flex;gap:6px;align-items:center}
+.crumb button{font:inherit;background:none;border:0;padding:0;color:var(--primary);cursor:pointer}
+.ed-title{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.ed-title h1{font-size:18px}
+.ed-title .ver{font-family:var(--font-mono);font-size:12px;color:var(--text-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:1px 7px}
+.ed-title .rail-wrap{margin-left:auto}
+.ed{max-width:1320px;margin:0 auto;padding:var(--sp-6) var(--sp-8) 120px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--sp-6);align-items:start}
+.sec{scroll-margin-top:150px}
+.sec + .sec{margin-top:var(--sp-6)}
+.sec-h{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.sec-h .no{width:24px;height:24px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--text-2);flex:none}
+.sec-h h2{font-size:16px}
+.sec-h .ipo{font-family:var(--font-mono);font-size:11.5px;color:var(--text-3)}
+.sec-h .act{margin-left:auto;display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.sec-b{padding:var(--sp-5)}
+.sec-b > * + *{margin-top:var(--sp-4)}
+
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--sp-2)}
+.cand{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);cursor:pointer;font-size:14px}
+.cand:hover{border-color:var(--border-strong)}
+.cand.on{border-color:var(--primary);background:var(--primary-soft)}
+.cand input{accent-color:var(--primary);width:16px;height:16px;flex:none}
+.cand .use{margin-left:auto;font-size:11.5px;color:var(--text-3)}
+.cand.locked{cursor:not-allowed}
+.countline{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;font-size:13.5px}
+.countline b{font-variant-numeric:tabular-nums}
+.add-row{display:flex;gap:var(--sp-2);max-width:420px}
+
+.mission + .mission{margin-top:var(--sp-5)}
+.mission-h{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.mission-h b{font-size:14px}
+.step-edit td{background:var(--bg)!important;padding:var(--sp-4) var(--sp-5)!important}
+.se-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--sp-4)}
+.choices{display:grid;gap:var(--sp-2)}
+.choice{display:grid;grid-template-columns:28px minmax(0,1fr) 180px auto;gap:var(--sp-2);align-items:center}
+.choice .k{font-family:var(--font-mono);font-size:12px;color:var(--text-3);text-align:center}
+.choice.dangling .ds-select{border-color:var(--wait-border);background:var(--wait-bg)}
+.preview{border:1px dashed var(--border-strong);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);background:var(--bg);font-size:13px}
+.preview h4{font-size:12.5px;color:var(--text-3);font-weight:600;margin-bottom:6px}
+.preview ul{list-style:none;margin:0;padding:0}
+.preview li.st{margin-top:6px;font-weight:600}
+.preview li.st:first-child{margin-top:0}
+.preview li.ch{padding-left:18px;color:var(--text-2);font-family:var(--font-sans)}
+.preview li.ch::before{content:"└ ";color:var(--text-3);font-family:var(--font-mono)}
+.preview .dg{color:var(--wait-fg);font-weight:600}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--r-sm);font-size:11.5px;font-weight:600;background:var(--surface-3);color:var(--text-2)}
+.typepill{font-size:12px;color:var(--text-2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+.ans-card{border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.ans-card + .ans-card{margin-top:var(--sp-3)}
+.ans-card .h{display:flex;align-items:center;gap:var(--sp-2);padding:10px var(--sp-4);border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--surface-2);border-radius:var(--r-md) var(--r-md) 0 0}
+.ans-card .h b{font-size:13.5px}
+.ans-card .h .r{margin-left:auto;display:flex;gap:6px}
+.ans-card .b{padding:var(--sp-4);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-4)}
+.rub{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:var(--sp-2)}
+.exc{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:var(--sp-2);align-items:start}
+.exc + .exc{margin-top:var(--sp-2)}
+
+.history{display:grid;gap:6px}
+.history .row{display:flex;align-items:center;gap:var(--sp-3);font-size:13px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.history .row.cur{border-color:var(--primary)}
+.history .row .v{font-family:var(--font-mono);font-weight:700;width:34px}
+.history .row .m{color:var(--text-3);margin-left:auto;font-size:12.5px}
+
+.notice{display:flex;gap:var(--sp-3);align-items:flex-start;flex-wrap:wrap;border:1px solid var(--done-border);border-left:4px solid var(--text-2);background:var(--done-bg);border-radius:var(--r-md);padding:var(--sp-4) var(--sp-5)}
+.notice .tx{flex:1;min-width:240px}
+.notice b{display:block;font-size:14.5px;margin-bottom:2px}
+.notice span{font-size:13px;color:var(--text-2)}
+.notice.info{border-left-color:var(--primary);background:var(--primary-soft);border-color:var(--primary-border)}
+
+/* 게시 점검 패널 (병합 박스형) */
+.checks{position:sticky;top:156px}
+.checks .card-h h2{font-size:15px}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px var(--sp-5);border-bottom:1px solid var(--border);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;font:inherit;color:var(--text)}
+.chk:hover{background:var(--surface-2)}
+.chk:last-child{border-bottom:0}
+.chk .t{font-size:13.5px;font-weight:600}
+.chk .d{grid-column:1 / -1;font-size:12.5px;color:var(--text-3)}
+.chk-sum{padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);font-size:13px}
+.chk-sum b{font-size:14px;display:block;margin-bottom:2px}
+.chk-legend{padding:var(--sp-3) var(--sp-5);font-size:11.5px;color:var(--text-3);border-top:1px solid var(--border)}
+
+.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:35;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--border)}
+.actionbar-in{max-width:1320px;margin:0 auto;padding:var(--sp-3) var(--sp-8);display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.savestate{font-size:12.5px;color:var(--text-3)}
+.savestate.dirty{color:var(--wait-fg);font-weight:600}
+
+/* 대화상자·드로어 */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:60}
+.dialog{position:fixed;z-index:61;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-3)}
+.dialog header{padding:var(--sp-5) var(--sp-6) var(--sp-3)}
+.dialog header h2{font-size:18px}
+.dialog header p{margin:6px 0 0;color:var(--text-2);font-size:13.5px}
+.dialog .db{padding:0 var(--sp-6) var(--sp-5);display:grid;gap:var(--sp-4)}
+.dialog footer{display:flex;justify-content:flex-end;gap:var(--sp-2);padding:var(--sp-4) var(--sp-6);border-top:1px solid var(--border);background:var(--surface-2);border-radius:0 0 var(--r-lg) var(--r-lg);flex-wrap:wrap}
+.jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.job{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);cursor:pointer}
+.job input{accent-color:var(--primary)}
+.job.on{border-color:var(--primary);background:var(--primary-soft)}
+.job b{font-size:14px}
+.job span{font-size:12px;color:var(--text-3)}
+.sso-box{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-4);background:var(--bg);display:grid;gap:var(--sp-3)}
+.sso-box .acc{display:flex;justify-content:space-between;font-size:13px}
+.demo-box{border:1px dashed var(--border-strong);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);font-size:12.5px;color:var(--text-2)}
+.demo-box b{font-size:12px;color:var(--text-3);display:block;margin-bottom:4px}
+.waiting{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3)}
+.waiting .pulse{width:8px;height:8px;border-radius:50%;background:var(--text-3);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--surface);z-index:61;box-shadow:var(--shadow-3);display:flex;flex-direction:column;border-left:1px solid var(--border);animation:slidein var(--dur-base) ease}
+@keyframes slidein{from{transform:translateX(100%)}to{transform:none}}
+.drawer header{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.drawer header h2{font-size:16px}
+.drawer header p{margin:2px 0 0;font-size:12.5px;color:var(--text-3)}
+.drawer .tools{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:var(--sp-2);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.drawer .body{padding:var(--sp-4) var(--sp-5);overflow:auto;flex:1;display:grid;gap:var(--sp-3);align-content:start}
+.drawer footer{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--border);font-size:12.5px;color:var(--text-3)}
+.cl{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);background:var(--surface)}
+.cl.on{border-color:var(--cite-fg);background:var(--cite-bg)}
+.cl .h{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:6px;flex-wrap:wrap}
+.cl .h .code{font-family:var(--font-mono);font-weight:700;font-size:13px;color:var(--cite-fg)}
+.cl .h .doc{font-size:12.5px;color:var(--text-3)}
+.cl .h .ds-btn{margin-left:auto}
+.cl p{font-size:13.5px;line-height:1.7;margin:0}
+.cl mark{background:var(--wait-bg);color:inherit;padding:0 1px}
+
+/* 화면 명세 */
+.spec h2{font-size:20px;margin:var(--sp-10) 0 var(--sp-2)}
+.spec h2:first-of-type{margin-top:0}
+.spec .lead{color:var(--text-2);max-width:820px;margin-bottom:var(--sp-4)}
+.spec h3{font-size:15px;margin:var(--sp-6) 0 var(--sp-2)}
+.spec table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+.spec table.t th,.spec table.t td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.spec table.t thead th{background:var(--surface-2);font-size:12px;color:var(--text-2);font-weight:600;white-space:nowrap}
+.spec table.t tr:last-child td{border-bottom:0}
+.spec td.id{font-family:var(--font-mono);font-weight:700;white-space:nowrap}
+.spec .src{font-size:12.5px;color:var(--text-3)}
+.spec-toc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:var(--sp-6)}
+.spec-toc a{font-size:12.5px;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);text-decoration:none;color:var(--text-2)}
+.diagram{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);overflow-x:auto}
+.diagram svg{display:block;min-width:820px;width:100%;height:auto}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media (max-width: 1100px){
+  .ed,.dash{grid-template-columns:minmax(0,1fr)}
+  .checks{position:static}
+  .feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .ed-title .rail-wrap{margin-left:0;width:100%}
+}
+@media (max-width: 760px){
+  .topbar{padding:0 var(--sp-4);gap:var(--sp-2)}
+  .gnav{display:none}
+  .brand small,.user-btn .nm small{display:none}
+  .theme-btn{display:none}
+  .page{padding:var(--sp-5) var(--sp-4) var(--sp-12)}
+  .ed{padding:var(--sp-4) var(--sp-4) 160px}
+  .ed-head-in,.actionbar-in{padding:var(--sp-3) var(--sp-4)}
+  .hero{padding:var(--sp-5)}
+  .hero h1{font-size:22px}
+  .feat-grid,.tiles,.jobs{grid-template-columns:minmax(0,1fr)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .se-grid,.ans-card .b,.exc{grid-template-columns:minmax(0,1fr)}
+  .choice{grid-template-columns:24px minmax(0,1fr)}
+  .choice .ds-select,.choice .ds-btn{grid-column:2}
+  .ds-gate dl{grid-template-columns:minmax(0,1fr)}
+  .ds-rail li + li{margin-left:0}
+  .ds-rail li + li::before{display:none}
+  .drawer .tools{grid-template-columns:minmax(0,1fr)}
+  .req{grid-template-columns:minmax(0,1fr)}
+  html{scroll-padding-top:200px}
+}
+/* ↑ UC_01 화면과 동일한 SD_05 토큰·컴포넌트·셸 */
+
+/* =========================================================
+   UC2 추가 — SD_05 C6 마스킹 값 셀 · S1 전용 배치
+   ========================================================= */
+.ds-synth{display:inline-flex;align-items:center;gap:6px}
+.ds-synth .mk{font-family:var(--font-sans);font-size:11px;font-weight:700;padding:1px 6px;border-radius:var(--r-sm);border:1px dashed var(--border-strong);color:var(--text-2)}
+.srcs{display:flex;gap:6px;flex-wrap:wrap}
+.src-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);font-size:12.5px;color:var(--text-2)}
+.mode-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.mode{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);cursor:pointer}
+.mode.on{border-color:var(--primary);background:var(--primary-soft)}
+.mode b{font-size:14px;display:flex;gap:6px;align-items:center}
+.mode b input{accent-color:var(--primary)}
+.mode span{font-size:12.5px;color:var(--text-3)}
+.kinds{display:grid;gap:6px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3)}
+.facts div{background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px}
+.facts b{display:block;font-size:12px;color:var(--text-3);font-weight:500}
+.facts span{font-weight:600;font-size:14px}
+.runs{display:grid;gap:6px}
+.run{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:var(--sp-3);align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);font-size:13px}
+.run.cur{border-color:var(--primary)}
+.run .no{font-family:var(--font-mono);font-weight:700}
+.run .m{color:var(--text-3);font-size:12.5px}
+.chkrow{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:var(--sp-3);align-items:center}
+.finding{font-size:12.5px;color:var(--text-2)}
+.finding .mono{color:var(--text)}
+.rel{font-size:11.5px;font-weight:700;color:var(--block-fg);border:1px dashed var(--block-strong);border-radius:var(--r-sm);padding:0 6px;margin-left:6px;white-space:nowrap}
+.review{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-3);align-items:center;padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.review b{display:block;font-size:14px}
+.review span{font-size:12.5px;color:var(--text-3)}
+.bulk{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;font-size:13px;color:var(--text-2)}
+.bulk .ds-select{width:auto;min-height:30px}
+.notouch{font-size:12px;color:var(--text-3)}
+@media (max-width: 760px){
+  .mode-cards,.facts{grid-template-columns:minmax(0,1fr)}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chkrow,.run,.review{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="brand" type="button" data-nav="dashboard" aria-label="대시보드로 이동">
+    <span class="mark" aria-hidden="true">사</span><b>디지털 사수</b><small>온보딩 시뮬레이터 (가칭)</small>
+  </button>
+  <nav class="gnav" aria-label="주 메뉴" id="gnav"></nav>
+  <div class="spacer"></div>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="테마 전환">테마: 자동</button>
+  <div id="authSlot"></div>
+</header>
+
+<main id="app"></main>
+
+<!-- ============ 화면 명세 (정적) ============ -->
+<div class="page spec" id="specView" hidden>
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">UC_02 · 화면 설계</div>
+      <h1>UC2 민감 데이터 마스킹·탑재 — 화면 명세</h1>
+      <p>프로토타입이 따르는 화면 구성, UC 흐름 대응, 영역별 데이터 바인딩, 검증 규칙, 상태 전이입니다.</p>
+    </div>
+    <button class="ds-btn primary" type="button" data-nav="dashboard">프로토타입 보기</button>
+  </div>
+  <nav class="spec-toc" aria-label="명세 목차">
+    <a href="#sp1">1. 화면 구성</a><a href="#sp2">2. 화면 흐름</a><a href="#sp3">3. UC 흐름 대응</a><a href="#sp4">4. 영역별 명세</a><a href="#sp5">5. 검증 규칙</a><a href="#sp6">6. 상태 전이</a><a href="#sp7">7. UX 결정</a><a href="#sp8">8. 스타일가이드 적용</a><a href="#sp9">9. 미해결</a>
+  </nav>
+
+  <h2 id="sp1">1. 화면 구성</h2>
+  <p class="lead">UC2는 SD_02의 <b>S0 진입·작업 목록(IT 역할)</b>과 <b>S1 학습 데이터 비식별 탑재</b> 두 화면으로 이루어집니다. 여기에 UC1과 같은 비로그인 초기 대시보드와 SSO 로그인을 공유하고, 새 반입 건 생성·탑재 확인 대화상자를 더했습니다.</p>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>ID</th><th>화면 / 요소</th><th>종류</th><th>사용자</th><th>역할</th><th>SD_02 대응</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D0</td><td>초기 대시보드 (비로그인)</td><td>페이지</td><td>전체</td><td>주요 기능 6개와 업무 흐름 소개. UC2 카드를 이 화면 설계 범위로 강조</td><td>S0 진입 전 (UC_01과 공통)</td></tr>
+      <tr><td class="id">L1</td><td>SSO 로그인 대화상자</td><td>대화상자</td><td>전체</td><td>사내 SSO로만 로그인, 실패 시 G3 블록(A+B)</td><td>S0 · G3 (UC_01과 공통)</td></tr>
+      <tr><td class="id">S0-IT</td><td>작업 목록 대시보드 (IT)</td><td>페이지</td><td>IT / 전산 시스템 관리 부서 [추론]</td><td>탑재 상태 요약, 반입 건 목록, 받은 요청(접근 권한 확인), 보낸 요청(보안성 재검토)</td><td>S0 IT 작업 목록 ("IT는 반입 건")</td></tr>
+      <tr><td class="id">N2</td><td>새 반입 건</td><td>대화상자</td><td>IT</td><td>반입 방식(원천 반입 / 전량 합성 A1), 원천 종류 선택 → 엔진 식별 대기 → 반입 건 생성</td><td>S1 반입 방식</td></tr>
+      <tr><td class="id">S1</td><td>학습 데이터 비식별 탑재</td><td>페이지</td><td>IT</td><td>머리줄(C1 IT 레일) + 4개 작업 영역 + 탑재 점검 패널 + 하단 행동 줄</td><td>S1</td></tr>
+      <tr><td class="id">P2</td><td>탑재 확인</td><td>대화상자</td><td>IT</td><td>변환 데이터만 탑재되고 원본은 탑재되지 않음, 반입 건당 1회임을 알리고 승인</td><td>S1 탑재 승인 · 기본흐름 4</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>S1 화면 영역</h3>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>영역</th><th>레일</th><th>IPO</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td class="id">머리줄</td><td>—</td><td>—</td><td>반입 건 코드, 반입 방식, 상태 배지(C5 탑재 상태), IT 레일 4단계(C1)</td></tr>
+      <tr><td class="id">① 반입</td><td>1</td><td>0.1 · 0.1A</td><td>반입 방식, 원천 종류, 레코드 수, 원본 미저장 안내</td></tr>
+      <tr><td class="id">② 처리 방식</td><td>2</td><td>0.2</td><td>민감 항목 표시본(항목·민감 구분·처리 방식), 민감 구분별 일괄 선택, 변환 실행. A1이면 영역을 건너뛴다는 안내만</td></tr>
+      <tr><td class="id">③ 점검</td><td>3</td><td>0.3</td><td>변환 회차 이력, 원천별 잔존 점검 결과, 잔존 위치(값 없이), 변환 결과 미리보기(C6), G0 블록(C2 A형)</td></tr>
+      <tr><td class="id">④ 탑재</td><td>4</td><td>0.4</td><td>보안성 검토 결과, G1 블록(C2 B형), 탑재 결과</td></tr>
+      <tr><td class="id">탑재 점검</td><td>—</td><td>0.2~0.4</td><td>오른쪽 고정 패널. 탑재 조건을 차단·통과로 모아 보여 주고 누르면 해당 영역으로 이동</td></tr>
+      <tr><td class="id">하단 행동 줄</td><td>—</td><td>0.2 · 0.4</td><td>상태 배지, 마지막 변환 회차, 변환 실행, 탑재 승인(C4)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp2">2. 화면 흐름</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 980 300" role="img" aria-label="화면 흐름도: 초기 대시보드, SSO 로그인, IT 작업 목록, 새 반입 건, S1 처리 방식, 점검, G0 되돌아감, 탑재, G1 보류">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--text-3)"/></marker></defs>
+      <g font-family="var(--font-sans)" font-size="12">
+        <rect x="10" y="110" width="120" height="56" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)"/><text x="70" y="134" text-anchor="middle" font-weight="700" fill="var(--text)">D0 대시보드</text><text x="70" y="152" text-anchor="middle" fill="var(--text-3)">비로그인</text>
+        <rect x="160" y="110" width="110" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/><text x="215" y="134" text-anchor="middle" font-weight="700" fill="var(--text)">L1 SSO</text><text x="215" y="152" text-anchor="middle" fill="var(--text-3)">G3 시 차단</text>
+        <rect x="300" y="110" width="120" height="56" rx="8" fill="var(--surface)" stroke="var(--primary)" stroke-width="1.5"/><text x="360" y="134" text-anchor="middle" font-weight="700" fill="var(--text)">S0-IT 작업 목록</text><text x="360" y="152" text-anchor="middle" fill="var(--text-3)">반입 건</text>
+        <rect x="450" y="30" width="120" height="50" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/><text x="510" y="52" text-anchor="middle" font-weight="700" fill="var(--text)">N2 새 반입 건</text><text x="510" y="69" text-anchor="middle" fill="var(--text-3)">원천 / 전량 합성</text>
+        <rect x="600" y="30" width="110" height="50" rx="8" fill="var(--primary-soft)" stroke="var(--primary)"/><text x="655" y="52" text-anchor="middle" font-weight="700" fill="var(--text)">S1 ② 처리 방식</text><text x="655" y="69" text-anchor="middle" fill="var(--text-3)">변환 실행</text>
+        <rect x="600" y="125" width="110" height="50" rx="8" fill="var(--primary-soft)" stroke="var(--primary)"/><text x="655" y="147" text-anchor="middle" font-weight="700" fill="var(--text)">S1 ③ 점검</text><text x="655" y="164" text-anchor="middle" fill="var(--text-3)">잔존 점검</text>
+        <rect x="450" y="125" width="120" height="50" rx="8" fill="var(--block-bg)" stroke="var(--block-border)"/><text x="510" y="147" text-anchor="middle" font-weight="700" fill="var(--block-fg)">G0 점검 차단</text><text x="510" y="164" text-anchor="middle" fill="var(--block-fg)">처리 방식 재선택</text>
+        <rect x="750" y="125" width="110" height="50" rx="8" fill="var(--primary-soft)" stroke="var(--primary)"/><text x="805" y="147" text-anchor="middle" font-weight="700" fill="var(--text)">S1 ④ 탑재</text><text x="805" y="164" text-anchor="middle" fill="var(--text-3)">P2 확인</text>
+        <rect x="880" y="60" width="90" height="50" rx="8" fill="var(--done-bg)" stroke="var(--done-border)"/><text x="925" y="82" text-anchor="middle" font-weight="700" fill="var(--done-fg)">탑재 완료</text><text x="925" y="99" text-anchor="middle" fill="var(--text-3)">H1</text>
+        <rect x="880" y="200" width="90" height="56" rx="8" fill="var(--wait-bg)" stroke="var(--wait-border)"/><text x="925" y="222" text-anchor="middle" font-weight="700" fill="var(--wait-fg)">G1 탑재 보류</text><text x="925" y="240" text-anchor="middle" fill="var(--wait-fg)">재검토 요청</text>
+      </g>
+      <g stroke="var(--text-3)" stroke-width="1.4" fill="none" marker-end="url(#ah)">
+        <path d="M130 138H158"/><path d="M270 138H298"/><path d="M420 125L448 70"/><path d="M570 55H598"/><path d="M655 80V123"/>
+        <path d="M600 150H572"/><path d="M510 125C510 100 590 90 610 80" stroke-dasharray="4 3"/>
+        <path d="M710 150H748"/><path d="M860 140L878 100"/><path d="M860 165L878 210"/>
+        <path d="M925 200V180C925 170 870 170 862 165" stroke-dasharray="4 3"/>
+        <path d="M570 70C640 100 640 110 615 125" stroke-dasharray="2 3"/>
+      </g>
+      <g font-family="var(--font-sans)" font-size="11" fill="var(--text-3)">
+        <text x="560" y="110">잔존 검출</text><text x="440" y="100">재변환</text><text x="574" y="98">A1 전량 합성</text><text x="880" y="190">재검토 통과</text>
+      </g>
+    </svg>
+  </div>
+  <p class="src">G0은 같은 화면 안에서 ②로 되돌아가는 반복 루프이고, G1은 조직 절차가 풀어야 하는 보류입니다(SD_01 §3-3). A1 전량 합성은 ②를 건너뛰고 ③ 점검으로 갑니다(SD_02 §5-2).</p>
+
+  <h2 id="sp3">3. UC2 흐름 → 화면 대응</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>UC 흐름</th><th>액터 행위</th><th>시스템 행위</th><th>화면 · 영역</th><th>UI 표현</th></tr></thead>
+    <tbody>
+      <tr><td class="id">기본 1</td><td>원천 데이터 반입</td><td>민감 항목 식별·표시</td><td>S0-IT → N2 → S1 ①·②</td><td>원천 종류 선택, 식별 대기 표시, 민감 항목 표시본 생성</td></tr>
+      <tr><td class="id">기본 2</td><td>항목별 처리 방식 선택</td><td>마스킹 또는 합성 수행</td><td>S1 ②</td><td>처리 방식 드롭다운(마스킹·합성 둘뿐), 일괄 선택, 변환 실행 → 회차 생성</td></tr>
+      <tr><td class="id">기본 3</td><td>변환 결과 검토</td><td>잔존 민감정보 점검 결과 제시</td><td>S1 ③</td><td>원천별 통과/잔존 검출, 잔존 위치(레코드·패턴, 값 없음), 미리보기(C6)</td></tr>
+      <tr><td class="id">기본 4</td><td>탑재 승인</td><td>변환 데이터만 탑재, 원본 미탑재</td><td>S1 ④ · P2</td><td>확인 대화상자 → 탑재 완료 블록, 읽기 전용 전환</td></tr>
+      <tr><td class="id">A1</td><td>전량 합성 선택</td><td>합성 데이터 생성 후 3단계로</td><td>N2 → S1 ③</td><td>반입 방식 카드 "전량 합성", ② 건너뜀 안내, 생성 즉시 점검</td></tr>
+      <tr><td class="id">E1</td><td>—</td><td>잔존 검출 → 탑재 차단, 2단계로</td><td>S1 ③ · ② · 레일 · 하단</td><td>C2 G0 블록 + "처리 방식 재선택" + 관련 항목 표시 + 레일 "3 점검 차단 G0" + 배지 "점검 차단" + 탑재 승인 C4</td></tr>
+      <tr><td class="id">E2</td><td>—</td><td>보안성 검토 미통과 → 탑재 보류</td><td>S1 ④ · 레일 · 하단</td><td>C2 G1 블록(B형) + "보안성 검토 재요청 보내기" → 요청 발송됨 + 배지 "탑재 보류" + 탑재 승인 C4</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp4">4. 영역별 명세 — 데이터 바인딩</h2>
+  <p class="lead">테이블·뷰는 <code>ddbm_ddl.sql</code> A 영역, API는 SD_04 M02(반입·변환)·M03(검증)·M04(탑재 승인)를 따릅니다. 화면에는 변환 값만 오며, 원본 값을 담는 열·API는 없습니다.</p>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>영역</th><th>표시·입력 항목</th><th>테이블 / 뷰</th><th>API</th><th>컴포넌트</th></tr></thead>
+    <tbody>
+      <tr><td class="id">S0-IT 요약·목록</td><td>반입 건 코드 · 방식 · 원천 · 항목 수 · 회차 · 상태</td><td><code>intake_batch</code> · <code>intake_source</code> · <code>v_intake_status</code></td><td><code>GET /intake-batches/{id}/findings</code></td><td>요약 타일 · C5</td></tr>
+      <tr><td class="id">S0-IT 요청</td><td>받은 요청: 접근 권한 확인 / 보낸 요청: 보안성 재검토</td><td><code>work_request(access_check, target_role='it')</code> · <code>work_request(infosec_rereview)</code> · <code>gate_event</code></td><td>—</td><td>C5</td></tr>
+      <tr><td class="id">N2</td><td>반입 방식 · 원천 종류</td><td><code>intake_batch.intake_mode</code> (<code>source</code> / <code>synthetic_all</code>) · <code>intake_source.source_kind</code></td><td><code>POST /intake-batches</code> · <code>POST …/import</code></td><td>—</td></tr>
+      <tr><td class="id">② 처리 방식</td><td>항목 · 민감 구분 · 처리 방식</td><td><code>intake_field</code> (<code>treatment IN ('mask','synthetic')</code>)</td><td><code>POST …/import</code></td><td>C6 · 드롭다운</td></tr>
+      <tr><td class="id">② 변환 실행</td><td>회차 · 실행 시각 · 실행자</td><td><code>transform_run</code> · <code>masked_value</code></td><td><code>GET /transform-runs/{id}</code></td><td>—</td></tr>
+      <tr><td class="id">③ 점검</td><td>원천별 결과 · 잔존 위치 · 미리보기</td><td><code>residual_check</code> · <code>masked_value.transformed_value / applied_treatment</code> · <code>gate_event(G0, transform_run)</code></td><td><code>POST /transform-runs/{id}/validate</code></td><td>C2 A형 · C6</td></tr>
+      <tr><td class="id">④ 보안성 검토</td><td>결과 · 기록 시각</td><td><code>infosec_review</code> · <code>gate_event(G1, intake_batch)</code> · <code>work_request(infosec_rereview)</code></td><td><code>GET …/findings</code></td><td>C2 B형</td></tr>
+      <tr><td class="id">④ 탑재</td><td>탑재 회차 · 승인자 · 시각</td><td><code>loaded_dataset</code> (<code>uq_loaded_dataset_batch</code>) · <code>v_loaded_value</code></td><td><code>POST /intake-batches/{id}/approve</code></td><td>C4 · 확인 대화상자</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp5">5. 검증 규칙 — 탑재 점검 패널</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>점검 항목</th><th>조건</th><th>강도</th><th>근거</th><th>해제 방법</th></tr></thead>
+    <tbody>
+      <tr><td>원본 미포함</td><td>처리 방식이 마스킹·합성뿐</td><td><span class="ds-badge done">항상 통과</span></td><td>BR-OB-05 · <code>chk_field_treatment</code> — "원본 유지" 값이 없음</td><td>—</td></tr>
+      <tr><td>변환 실행</td><td>변환 회차 1개 이상</td><td><span class="ds-badge block">차단</span></td><td><code>trg_loaded_dataset_bi</code> 'unchecked run'</td><td>② 변환 실행</td></tr>
+      <tr><td>처리 방식 반영</td><td>마지막 변환 이후 처리 방식 변경 없음</td><td><span class="ds-badge block">차단</span></td><td>탑재는 회차 단위(<code>loaded_dataset.run_id</code>) — 화면 선택과 탑재 값이 달라지지 않게 함 (UX 결정)</td><td>② 변환 다시 실행</td></tr>
+      <tr><td>잔존 민감정보</td><td>마지막 회차 원천 전건 통과</td><td><span class="ds-badge block"><span class="gid">G0</span> 차단</span></td><td>UC2 E1 · <code>trg_loaded_dataset_bi</code></td><td>처리 방식 재선택 → 재변환</td></tr>
+      <tr><td>보안성 검토</td><td>최근 결과 통과</td><td><span class="ds-badge block"><span class="gid">G1</span> 차단</span></td><td>UC2 E2 · <code>trg_loaded_dataset_bi</code></td><td>보안성 검토 재요청 (조직 절차)</td></tr>
+      <tr><td>보안성 검토 기록</td><td>결과가 1건 이상 기록됨</td><td><span class="ds-badge block">차단</span></td><td><code>loaded_dataset.review_id NOT NULL</code> · 수행 주체·시점 미정(§9)</td><td>검토 결과 기록 대기</td></tr>
+      <tr><td>탑재 횟수</td><td>반입 건당 1회</td><td>탑재 후 읽기 전용</td><td><code>uq_loaded_dataset_batch</code></td><td>새 반입 건 생성</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp6">6. 상태 전이 — 반입 건 (<code>v_intake_status</code>)</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>표시 상태 (C5)</th><th>뷰 값</th><th>진입 조건</th><th>나가는 전이</th><th>화면 동작</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ds-badge draft">변환 중</span></td><td><code>transforming</code></td><td>반입 직후, 변환 회차 없음</td><td>변환 실행 → 점검 차단 / 승인 대기</td><td>② 활성, 탑재 승인 C4</td></tr>
+      <tr><td><span class="ds-badge block"><span class="gid">G0</span> 점검 차단</span></td><td><code>blocked_g0</code></td><td>마지막 회차에 잔존 검출</td><td>재선택·재변환 → 다시 점검</td><td>③ G0 블록, ② 관련 항목 표시, 레일 3 차단</td></tr>
+      <tr><td><span class="ds-badge wait">승인 대기</span></td><td><code>awaiting_approval</code></td><td>마지막 회차 전건 통과</td><td>탑재 승인 → 탑재 완료 / 검토 미통과 → 탑재 보류</td><td>탑재 승인 활성 (검토 통과 시)</td></tr>
+      <tr><td><span class="ds-badge wait"><span class="gid">G1</span> 탑재 보류</span></td><td><code>held_g1</code></td><td>최근 보안성 검토 미통과</td><td>재검토 통과 → 승인 대기</td><td>④ G1 블록(B형), 재검토 요청</td></tr>
+      <tr><td><span class="ds-badge done">탑재 완료</span></td><td><code>loaded</code></td><td><code>loaded_dataset</code> 생성 (H1)</td><td>—</td><td>읽기 전용, 샌드박스는 <code>v_loaded_value</code>로만 읽음</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp7">7. 사용자 경험 결정</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>결정</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td>민감 항목 표시본에 원본 값 열·"원본 보기"·마우스 올림 미리보기를 두지 않는다. 변환 전에는 값 자체를 표시하지 않는다</td><td>U6 · BR-OB-05. 원본이 화면에 한 번이라도 오면 이 서비스의 약속이 깨진다</td></tr>
+      <tr><td>처리 방식 선택지는 "마스킹·합성" 둘뿐</td><td><code>chk_field_treatment</code>. "원본 유지" 선택지가 없으면 실수할 방법도 없다</td></tr>
+      <tr><td>잔존 위치는 원천·레코드 번호·패턴 종류로만 알린다 (예: "연락처 형식 2건")</td><td>무엇이 남았는지 알아야 고칠 수 있지만, 남은 값을 보여 주면 그 자체가 노출이다</td></tr>
+      <tr><td>G0 발생 시 ②의 관련 항목에 "잔존 관련" 표식을 붙이고, "처리 방식 재선택"이 그 행으로 포커스를 옮긴다</td><td>SD_02 §5-3 "민감 항목 표시본으로 스크롤·포커스". 되돌아갈 곳을 찾게 하지 않는다</td></tr>
+      <tr><td>민감 구분별 일괄 처리 방식 선택</td><td>항목이 수십 개일 때 같은 구분(개인정보 등)을 한 번에 바꾸는 일이 많다</td></tr>
+      <tr><td>처리 방식을 바꾼 뒤 변환을 다시 하지 않으면 탑재를 막는다</td><td>화면에 보이는 선택과 실제 탑재되는 회차 값이 다르면 담당자가 잘못 믿게 된다</td></tr>
+      <tr><td>A1 전량 합성은 ②를 숨기지 않고 "건너뜀" 안내를 남긴다</td><td>레일 단계 수를 역할마다 고정해 위치 감각을 유지한다(SD_02 §2-3)</td></tr>
+      <tr><td>탑재 전 확인 대화상자</td><td>반입 건당 1회(<code>uq_loaded_dataset_batch</code>)이고 하류(S4 샌드박스·AI 학습)에 바로 쓰인다</td></tr>
+      <tr><td>받은 "접근 권한 확인 요청"을 IT 작업 목록 맨 위에 둔다</td><td>G3 B형의 수신자가 IT다(SD_02 §4-3). 신입사원이 진입하지 못하고 기다리는 일이다</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp8">8. 스타일가이드(SD_05) 적용 점검</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>항목</th><th>적용 위치</th><th>준수 내용</th></tr></thead>
+    <tbody>
+      <tr><td class="id">토큰</td><td>전체</td><td>SD_05 §13 CSS 변수 그대로, UC_01 화면과 같은 셸·클래스</td></tr>
+      <tr><td class="id">C1</td><td>S1 머리줄</td><td>IT 레일 1 반입 > 2 변환 > 3 점검 > 4 탑재, 차단 시 "차단 G0/G1"</td></tr>
+      <tr><td class="id">C2</td><td>③ G0 (A형) · ④ G1 (B형) · L1 G3</td><td>표준 문구, 닫기 없음, B형 발송 후 "요청 발송됨 — 수신: 역할명"</td></tr>
+      <tr><td class="id">C4</td><td>탑재 승인 · 변환 실행</td><td>사유 문구 = hover 문구, 클릭 시 원인 위치로 포커스</td></tr>
+      <tr><td class="id">C5</td><td>대시보드 · 머리줄</td><td>탑재 상태 값 집합 5개(변환 중·점검 차단·승인 대기·탑재 보류·탑재 완료)</td></tr>
+      <tr><td class="id">C6</td><td>② · ③ 미리보기</td><td>고정폭 마스킹 값, "합성" 점선 표식, 원본 조회 동작 없음</td></tr>
+      <tr><td class="id">금지</td><td>전체</td><td>토스트·원본 미리보기 토글·차트 없음</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp9">9. 미해결·확인 필요</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>#</th><th>항목</th><th>현재 처리</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>UC2 주액터 — IT / 전산 부서가 맞는지</td><td>IT 역할로 설계 [추론]</td><td>UC2 · SD_02 §13-13</td></tr>
+      <tr><td>2</td><td>민감 항목 식별 기준 · 민감 구분 값 집합 · 마스킹/합성 선택 기준</td><td>엔진이 식별한 값을 그대로 표시, 기본값은 마스킹</td><td>SD_03 §18-8 · SD_01 §11-8</td></tr>
+      <tr><td>3</td><td>보안성 검토 수행 주체·시점, 최초 검토 요청 경로</td><td>결과 기록만 표시, 최초 요청 버튼 없음. 재검토 요청만 B형으로 둠</td><td>SD_03 §18-15 · SD_01 §11-9</td></tr>
+      <tr><td>4</td><td>변환 엔진의 원본 처리 위치·보관 여부</td><td>"이 시스템에는 원본이 저장되지 않습니다" 안내만</td><td>SD_03 §18-14</td></tr>
+      <tr><td>5</td><td>탑재 데이터 보존 기간</td><td>표시 없음</td><td>SD_03 §18-6</td></tr>
+      <tr><td>6</td><td>접근 권한 확인 요청(G3)을 IT가 처리한 뒤 기록하는 방법</td><td>요청 목록에 표시만, 해제는 신입사원 재인증 성공</td><td>SD_02 §13-10</td></tr>
+      <tr><td>7</td><td>원천 파일 반입 방식(업로드·연동)과 레코드 수 상한</td><td>원천 종류 선택만 받음, 업로드 UI 없음</td><td>원천에 없음</td></tr>
+      <tr><td>8</td><td>전량 합성 시 생성 규칙(레코드 수·대상 시나리오)</td><td>레코드 수만 입력 [추론 — 저장 컬럼 없음]</td><td>UC2 A1</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div id="overlay"></div>
+
+<script>
+(function(){
+'use strict';
+var root=document.documentElement;
+var $=function(s,el){return (el||document).querySelector(s);};
+var $$=function(s,el){return [].slice.call((el||document).querySelectorAll(s));};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var seq=1000; function uid(){return ++seq;}
+function now(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+
+/* ---------------- 기준 값 ---------------- */
+var SRC={work_history:'업무 처리 이력',error_log:'에러 로그',faq_log:'FAQ 로그',synthetic:'합성 데이터'};
+var TREAT={mask:'마스킹',synthetic:'합성'};
+var MODE={source:'원천 데이터 반입',synthetic_all:'전량 합성 데이터 생성'};
+var GATE_TEXT={
+  G0:'변환 데이터에 민감정보가 남아 있어 탑재할 수 없습니다',
+  G1:'보안성 검토를 통과하지 않아 탑재가 보류되었습니다',
+  G3:'사내 인증 시스템(SSO) 인증에 실패해 진입이 거부되었습니다'
+};
+/* 엔진이 원천 종류별로 식별해 내는 민감 항목 (시연용 예시) */
+var FIELD_TEMPLATE={
+  work_history:[['거래처 담당자','개인정보'],['연락처','개인정보'],['거래 금액','실거래가'],['지급 계좌','금융정보']],
+  error_log:[['사용자 ID','개인정보'],['오류 내용 본문','자유 서술']],
+  faq_log:[['문의자 연락처','개인정보'],['문의 본문','자유 서술']]
+};
+var NAMES=['김**','이**','박**','최**','정**','강**'];
+function sampleValue(f,rec,treat){
+  var n=f.name;
+  if(treat==='synthetic'){
+    if(/금액|지급액/.test(n)) return (1000000+((rec*7919+f.id*31)%4000)*1000).toLocaleString('ko-KR');
+    if(/연락처/.test(n)) return '010-55'+String(10+rec)+'-'+String(1000+rec*37).slice(0,4);
+    if(/계좌/.test(n)) return '999-'+String(100000+rec*911).slice(0,6)+'-0'+rec;
+    if(/담당자|이름|사원명/.test(n)) return ['한가람','윤다솜','서지후','문하율','배시온','임도윤'][rec%6];
+    if(/ID/.test(n)) return 'trainee_'+String(100+rec);
+    if(/본문/.test(n)) return ['근무일수 칸에 문자 입력 시 저장 오류','비과세 한도 초과분 과세 처리 문의','전표 차대 불일치 경고','세금계산서 발행일 변경 문의','계약 변경 승인 절차 문의','반품 등록 화면 오류'][rec%6];
+    return '합성값-'+rec;
+  }
+  if(/연락처/.test(n)) return '010-****-****';
+  if(/담당자|이름|사원명/.test(n)) return NAMES[rec%6];
+  if(/계좌/.test(n)) return '***-******-**';
+  if(/금액/.test(n)) return '*,***,***';
+  if(/ID/.test(n)) return 'u*****';
+  if(/본문/.test(n)) return ['급여 입력 화면 저장 오류 (사용자 ***)','근무일수 입력 오류 문의 — 담당 ***','전표 저장 실패 (***팀)','발행일 문의 — 연락처 ***','계약 변경 건 문의 (***)','반품 등록 오류 — ***'][rec%6];
+  return '****';
+}
+
+/* ---------------- 데이터 ---------------- */
+function fld(name,kind,treat){return {id:uid(),name:name,kind:kind,treatment:treat};}
+function snapshot(fields){var o={};fields.forEach(function(f){o[f.id]=f.treatment;});return o;}
+var store={
+  batches:[],
+  received:[{id:1,kind:'access_check',gate:'G3',from:'신입사원 이**',at:'2026-10-17 08:52',detail:'SSO 인증 2회 실패 — 실습 진입 거부'}]
+};
+(function seed(){
+  var f5=[fld('거래처 담당자','개인정보','mask'),fld('연락처','개인정보','mask'),fld('거래 금액','실거래가','synthetic'),fld('문의자 연락처','개인정보','mask'),fld('문의 본문','자유 서술','synthetic')];
+  store.batches.push({id:5,code:'DS-0005',mode:'source',sources:['work_history','faq_log'],records:1240,createdAt:'2026-09-01 10:02',by:'최**',fields:f5,
+    runs:[{no:1,at:'2026-09-01 10:30',by:'최**',treat:snapshot(f5),checks:{work_history:'pass',faq_log:'pass'},residual:[]}],
+    reviews:[{result:'pass',at:'2026-09-03 15:10',by:'보안성 검토 담당'}],loaded:{at:'2026-09-03 16:00',by:'최**',runNo:1},rereq:false});
+  var f6=[fld('사용자 ID','개인정보','synthetic'),fld('오류 내용 본문','자유 서술','synthetic'),fld('거래 금액','실거래가','synthetic')];
+  store.batches.push({id:6,code:'DS-0006',mode:'synthetic_all',sources:['synthetic'],records:500,createdAt:'2026-10-08 13:20',by:'최**',fields:f6,
+    runs:[{no:1,at:'2026-10-08 13:21',by:'최**',treat:snapshot(f6),checks:{synthetic:'pass'},residual:[]}],
+    reviews:[{result:'fail',at:'2026-10-10 11:00',by:'보안성 검토 담당'}],loaded:null,rereq:false});
+  var f7=[fld('거래처 담당자','개인정보','mask'),fld('연락처','개인정보','mask'),fld('거래 금액','실거래가','synthetic'),fld('사용자 ID','개인정보','mask'),fld('오류 내용 본문','자유 서술','mask'),fld('문의자 연락처','개인정보','mask')];
+  var b7={id:7,code:'DS-0007',mode:'source',sources:['work_history','error_log','faq_log'],records:3812,createdAt:'2026-10-16 09:40',by:'최**',fields:f7,runs:[],reviews:[],loaded:null,rereq:false};
+  b7.runs.push(evaluateRun(b7,1,'2026-10-16 10:05'));
+  store.batches.push(b7);
+  var f8=[fld('사용자 ID','개인정보','mask'),fld('오류 내용 본문','자유 서술','mask')];
+  store.batches.push({id:8,code:'DS-0008',mode:'source',sources:['error_log'],records:920,createdAt:'2026-10-17 09:15',by:'최**',fields:f8,runs:[],reviews:[],loaded:null,rereq:false});
+})();
+
+/* 잔존 점검 시뮬레이션: 자유 서술 항목을 마스킹하면 패턴이 놓친 값이 남을 수 있다 */
+function evaluateRun(b,no,at){
+  var checks={}, residual=[];
+  b.sources.forEach(function(k){checks[k]='pass';});
+  b.fields.forEach(function(f){
+    if(f.kind==='자유 서술'&&f.treatment==='mask'){
+      var src=/오류/.test(f.name)?'error_log':/문의/.test(f.name)?'faq_log':b.sources[0];
+      if(checks[src]!=null){checks[src]='residual';residual.push({source:src,field:f.id,items:[{rec:12,pattern:'연락처 형식'},{rec:347,pattern:'주민등록번호 형식'}]});}
+    }
+  });
+  return {no:no,at:at||now(),by:S?S.user.name:'최**',treat:snapshot(b.fields),checks:checks,residual:residual};
+}
+
+/* ---------------- 상태 ---------------- */
+var S={auth:'anon',user:{name:'최**',title:'선임',dept:'전산운영팀',account:'***@***.kr',role:'IT / 전산 시스템 관리 부서'},
+  view:'dashboard',filter:'all',bid:null,cur:1,ssoMode:'ok',g3Requested:false,justLoaded:false,demoRec:{}};
+
+function batch(id){return store.batches.find(function(b){return b.id===id;});}
+function lastRun(b){return b.runs.length?b.runs[b.runs.length-1]:null;}
+function lastReview(b){return b.reviews.length?b.reviews[b.reviews.length-1]:null;}
+function bstatus(b){
+  if(b.loaded) return 'loaded';
+  var rv=lastReview(b); if(rv&&rv.result==='fail') return 'held_g1';
+  var r=lastRun(b); if(!r) return 'transforming';
+  if(r.residual.length) return 'blocked_g0';
+  return 'awaiting_approval';
+}
+function stale(b){var r=lastRun(b);if(!r)return false;return b.fields.some(function(f){return r.treat[f.id]!==f.treatment;});}
+function badge(code){
+  return {
+    transforming:'<span class="ds-badge draft">변환 중</span>',
+    blocked_g0:'<span class="ds-badge block"><span class="gid">G0</span> 점검 차단</span>',
+    awaiting_approval:'<span class="ds-badge wait">승인 대기</span>',
+    held_g1:'<span class="ds-badge wait"><span class="gid">G1</span> 탑재 보류</span>',
+    loaded:'<span class="ds-badge done">탑재 완료</span>'
+  }[code];
+}
+function fieldById(b,id){return b.fields.find(function(f){return f.id===id;});}
+
+/* ---------------- 테마 ---------------- */
+var modes=['auto','light','dark'],mlabel={auto:'자동',light:'라이트',dark:'다크'},mode='auto';
+try{mode=localStorage.getItem('uc02-theme')||'auto';}catch(e){}
+function applyTheme(){if(mode==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',mode);$('#themeBtn').textContent='테마: '+mlabel[mode];}
+$('#themeBtn').addEventListener('click',function(){mode=modes[(modes.indexOf(mode)+1)%3];try{localStorage.setItem('uc02-theme',mode);}catch(e){}applyTheme();});
+applyTheme();
+
+/* ---------------- 상단 바 ---------------- */
+function renderTop(){
+  var auth=S.auth==='ok';
+  var items=[['dashboard','대시보드'],['batch','데이터 탑재'],['spec','화면 명세']];
+  $('#gnav').innerHTML=items.map(function(it){
+    var cur=S.view===it[0], locked=it[0]==='batch'&&(!auth||!S.bid);
+    var why=!auth?'SSO 로그인 후 이용할 수 있습니다':'대시보드에서 반입 건을 열면 이용할 수 있습니다';
+    return '<button type="button" data-nav="'+it[0]+'"'+(cur?' aria-current="page"':'')+(locked?' aria-disabled="true" title="'+why+'"':'')+'>'+it[1]+'</button>';
+  }).join('');
+  $('#authSlot').innerHTML=!auth?'<button class="ds-btn primary" type="button" id="loginBtn" data-act="login">로그인</button>'
+    :'<div class="user"><button class="user-btn" type="button" data-act="usermenu" aria-haspopup="menu" aria-expanded="false"><span class="av" aria-hidden="true">최</span><span class="nm">'+esc(S.user.name)+' '+esc(S.user.title)+'<small>IT / 전산</small></span></button></div>';
+}
+
+/* ---------------- D0 비로그인 대시보드 (UC_01과 공통) ---------------- */
+var FEATURES=[
+  {uc:'UC1',scr:'S2',t:'직무별 분기형 시나리오 설계',d:'빈출 핵심 업무 3~5가지를 골라 분기형 시나리오 트리, SOP 조문 연결, 모범 답안, Rubric을 저작하고 게시합니다.',role:'현업 부서장 및 실무 전문가'},
+  {uc:'UC2',scr:'S1',t:'민감 데이터 마스킹·탑재',d:'업무 이력·에러 로그를 마스킹하거나 합성 데이터로 바꾼 뒤, 잔존 점검과 보안성 검토를 거쳐 탑재합니다.',role:'IT / 전산 시스템 관리 부서',scope:true},
+  {uc:'UC3',scr:'S4',t:'클론 샌드박스 모의 실습',d:'실제 업무 프로그램과 같은 화면과 검증 규칙으로 실습합니다. 실수해도 실제 업무에는 영향이 없고, 횟수 제한 없이 반복합니다.',role:'신입사원'},
+  {uc:'UC4',scr:'S4',t:'디지털 사수 교정 피드백',d:'단계를 제출하면 디지털 사수가 사규(SOP) 조문을 근거로 교정 가이드와 다음 행동을 알려 줍니다.',role:'신입사원'},
+  {uc:'UC5',scr:'S5',t:'미션 채점 결과 확인',d:'전문가가 등록한 Rubric으로 채점한 결과를 단계별 감점 사유·근거 조문과 함께 확인하고 이의를 제기합니다.',role:'신입사원'},
+  {uc:'UC6',scr:'S3·S6',t:'교육 성과 관리·수료 처리',d:'게시된 시나리오로 과정을 편성·배정하고, 실습 이력을 집계해 수료를 판정하고 수료증을 발급합니다.',role:'인사팀(HR) 및 교육 담당자'}
+];
+function renderAnon(){
+  return '<div class="page">'+
+  '<section class="hero" aria-labelledby="heroT">'+
+    '<div><div class="eyebrow">전임자 없이도, 첫날부터 실무처럼</div>'+
+    '<h1 id="heroT">사내 업무 프로그램을 그대로 재현한 화면에서 연습하고, 사규 근거로 교정받습니다</h1>'+
+    '<p>디지털 사수는 신입사원이 급여·회계·영업 업무를 안전하게 미리 연습하는 온보딩 시뮬레이터입니다. 실습 데이터는 개인정보와 실거래가를 마스킹하거나 합성한 값만 씁니다.</p>'+
+    '<div class="ds-btnbar" style="margin-top:var(--sp-5)"><button class="ds-btn primary lg" type="button" data-act="login">사내 SSO로 로그인</button><span class="muted" style="font-size:13px">별도 회원가입·비밀번호가 없습니다</span></div></div>'+
+    '<div class="promise" aria-label="서비스 원칙">'+
+      '<div><span class="k">U6</span><p style="margin:0"><b>원본 민감정보는 화면에 오지 않습니다</b><span>마스킹·합성한 값만 저장하고 보여 줍니다. 원본 보기 기능 자체가 없습니다.</span></p></div>'+
+      '<div><span class="k">U1</span><p style="margin:0"><b>막힐 때는 확실하게</b><span>잔존 민감정보나 보안성 검토 미통과가 있으면 탑재 버튼이 꺼지고 이유가 남습니다.</span></p></div>'+
+      '<div><span class="k">U3</span><p style="margin:0"><b>모든 피드백에 근거 조문</b><span>근거를 확인할 수 없는 AI 응답은 보여 주지 않습니다.</span></p></div>'+
+    '</div>'+
+  '</section>'+
+  '<section class="card" style="margin-bottom:var(--sp-6)" aria-labelledby="featT">'+
+    '<div class="card-h"><h2 id="featT">주요 기능</h2><span class="sub">로그인하면 내 역할에 맞는 기능만 열립니다</span></div>'+
+    '<div class="card-b"><div class="feat-grid">'+FEATURES.map(function(f){
+      return '<article class="card feat'+(f.scope?' scope':'')+'" style="box-shadow:none"><div class="top"><span class="uc">'+f.uc+'</span>'+(f.scope?'<span class="ds-badge done">이 화면 설계 범위</span>':'')+'<span class="scr">'+f.scr+'</span></div>'+
+        '<h3>'+f.t+'</h3><p>'+f.d+'</p><div class="role">사용자 · '+f.role+'</div>'+
+        '<div class="ft"><span class="why">SSO 로그인 필요</span><button class="ds-btn sm" type="button" aria-disabled="true" data-act="login-why" title="SSO 로그인 후 이용할 수 있습니다">열기</button></div></article>';
+    }).join('')+'</div></div>'+
+  '</section>'+
+  '<section class="card" aria-labelledby="flowT"><div class="card-h"><h2 id="flowT">업무 흐름</h2><span class="sub">P0·P1 준비 단계를 거쳐 신입사원 한 명의 P2→P3→P4 흐름으로 이어집니다</span></div>'+
+    '<div class="card-b"><div class="flow">'+
+      '<div class="par"><div class="p on"><span class="id">P0</span><b>데이터 비식별 탑재</b><span>IT · UC2</span></div><div class="p"><span class="id">P1</span><b>시나리오 저작·게시</b><span>현업 전문가 · UC1</span></div></div>'+
+      '<span class="ar" aria-hidden="true">→</span><div class="p"><span class="id">P2</span><b>과정 편성·배정</b><span>HR · UC6</span></div><span class="ar" aria-hidden="true">→</span>'+
+      '<div class="p"><span class="id">P3</span><b>실습·피드백·채점</b><span>신입사원 · UC3~5 (반복)</span></div><span class="ar" aria-hidden="true">→</span>'+
+      '<div class="p"><span class="id">P4</span><b>성과 집계·수료</b><span>HR · UC6</span></div>'+
+    '</div></div></section></div>';
+}
+
+/* ---------------- S0-IT 작업 목록 ---------------- */
+function renderIT(){
+  var cnt={transforming:0,blocked_g0:0,awaiting_approval:0,held_g1:0,loaded:0};
+  store.batches.forEach(function(b){cnt[bstatus(b)]++;});
+  var rows=store.batches.slice().sort(function(a,b){return b.id-a.id;}).filter(function(b){return S.filter==='all'||bstatus(b)===S.filter;});
+  var sent=store.batches.filter(function(b){return b.rereq;});
+  function tile(k,lb,v,b){return '<button class="tile" type="button" data-act="filter" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'"><span class="lb">'+b+lb+'</span><div class="v">'+v+'<small>건</small></div></button>';}
+  return '<div class="page">'+
+  '<div class="page-head"><div><div class="eyebrow">S0 · 작업 목록 — IT / 전산 시스템 관리 부서</div><h1>'+esc(S.user.name)+' '+esc(S.user.title)+'님의 작업 목록</h1><p>사내 데이터를 마스킹·합성한 뒤 실습 환경과 AI 학습 환경에 탑재합니다. 원본은 탑재하지 않습니다 (BR-OB-05).</p></div>'+
+  '<button class="ds-btn primary lg" type="button" data-act="new">새 반입 건</button></div>'+
+  '<div class="tiles" role="group" aria-label="탑재 상태 요약 — 누르면 목록을 거릅니다" style="grid-template-columns:repeat(5,minmax(0,1fr))">'+
+    tile('all','전체',store.batches.length,'')+
+    tile('blocked_g0','점검 차단',cnt.blocked_g0,'<span class="ds-badge block" style="height:18px"><span class="gid">G0</span></span>')+
+    tile('held_g1','탑재 보류',cnt.held_g1,'<span class="ds-badge wait" style="height:18px"><span class="gid">G1</span></span>')+
+    tile('awaiting_approval','승인 대기',cnt.awaiting_approval+cnt.transforming,'<span class="ds-badge wait" style="height:18px">대기</span>')+
+    tile('loaded','탑재 완료',cnt.loaded,'<span class="ds-badge done" style="height:18px">완료</span>')+
+  '</div>'+
+  '<div class="dash"><div>'+
+    '<section class="card" style="margin-bottom:var(--sp-6)" aria-labelledby="reqT"><div class="card-h"><h2 id="reqT">받은 요청 <span class="muted" style="font-weight:500">'+store.received.length+'</span></h2><span class="sub">다른 역할이 IT의 처리를 기다리는 일</span></div>'+
+    store.received.map(function(r){
+      return '<div class="req"><span class="ds-badge block"><span class="gid">'+r.gate+'</span> 진입 거부</span>'+
+        '<div><div class="t">접근 권한 확인 요청 — '+esc(r.from)+'</div><div class="d">'+esc(r.detail)+' · '+r.at+' · 계정·권한을 확인한 뒤 본인이 다시 인증하면 해제됩니다</div></div>'+
+        '<span class="ds-badge wait">처리 대기</span></div>';
+    }).join('')+'</section>'+
+    '<section class="card" style="margin-bottom:var(--sp-6)" aria-labelledby="myT"><div class="card-h"><h2 id="myT">반입 건</h2><span class="sub">'+(S.filter==='all'?'전체':'필터 적용 중')+'</span></div>'+
+      '<div style="overflow-x:auto"><table class="ds-table"><thead><tr><th>반입 건</th><th>반입 방식</th><th>원천</th><th class="num">민감 항목</th><th class="num">변환 회차</th><th>상태</th><th>생성</th><th></th></tr></thead><tbody>'+
+      (rows.length?rows.map(function(b){
+        var st=bstatus(b), r=lastRun(b);
+        return '<tr><td class="mono"><b>'+b.code+'</b></td><td>'+MODE[b.mode]+'</td><td><div class="srcs">'+b.sources.map(function(k){return '<span class="src-chip">'+SRC[k]+'</span>';}).join('')+'</div></td>'+
+          '<td class="num">'+b.fields.length+'</td><td class="num">'+(r?r.no:'—')+'</td><td>'+badge(st)+'</td><td class="mono" style="font-size:12.5px">'+b.createdAt+'</td>'+
+          '<td><button class="ds-btn sm '+(st==='loaded'?'quiet':'primary')+'" type="button" data-act="open" data-bid="'+b.id+'">'+(st==='loaded'?'보기':'열기')+'</button></td></tr>';
+      }).join(''):'<tr><td colspan="8"><div class="empty">조건에 맞는 반입 건이 없습니다.</div></td></tr>')+
+      '</tbody></table></div></section>'+
+    '<section class="card" aria-labelledby="sentT"><div class="card-h"><h2 id="sentT">보낸 요청 <span class="muted" style="font-weight:500">'+sent.length+'</span></h2><span class="sub">내가 다른 주체의 처리를 기다리는 일</span></div>'+
+      (sent.length?sent.map(function(b){
+        var passed=lastReview(b)&&lastReview(b).result==='pass';
+        return '<div class="req"><span class="ds-badge wait"><span class="gid">G1</span> 탑재 보류</span><div><div class="t">보안성 검토 재요청 — '+b.code+'</div><div class="d">수신: 보안성 검토 담당 (주체 자료 없음 — 확인 필요)</div></div>'+(passed?'<span class="ds-badge done">재검토 통과</span>':'<span class="ds-badge wait">요청 발송됨</span>')+'</div>';
+      }).join(''):'<div class="empty">보낸 요청이 없습니다.</div>')+
+    '</section>'+
+  '</div><aside class="side">'+
+    '<section class="card"><div class="card-h"><h2>탑재 원칙</h2></div><div class="card-b"><ol class="rules">'+
+      '<li><b>원본은 저장하지 않습니다.</b> 처리 방식은 마스킹과 합성 둘뿐입니다 (BR-OB-05).</li>'+
+      '<li><b>잔존 민감정보가 하나라도 있으면</b> 탑재할 수 없습니다 (G0).</li>'+
+      '<li><b>보안성 검토를 통과해야</b> 탑재할 수 있습니다 (G1).</li>'+
+      '<li><b>탑재는 반입 건당 한 번</b>이며, 탑재된 회차의 변환 값만 실습·AI에 쓰입니다 (H1).</li>'+
+    '</ol></div></section>'+
+    '<section class="card"><div class="card-h"><h2>탑재 데이터 사용처</h2></div><div class="card-b"><div class="kv">'+
+      '<span>S4 클론 샌드박스</span><span class="mono">v_loaded_value</span><span>디지털 사수 (AI)</span><span class="mono">v_loaded_value</span><span>원본 조회 경로</span><span>없음</span>'+
+    '</div><p class="muted" style="font-size:12px;margin:var(--sp-3) 0 0">보존 기간: 자료 없음 — 확인 필요</p></div></section>'+
+  '</aside></div></div>';
+}
+
+/* ---------------- S1 학습 데이터 비식별 탑재 ---------------- */
+function railHTML(b){
+  var st=bstatus(b), r=lastRun(b), sl=stale(b);
+  var names=['반입','변환','점검','탑재'];
+  var done=[true, !!r&&!sl, !!r&&!sl&&!r.residual.length, !!b.loaded];
+  return '<ol class="ds-rail" aria-label="진행 단계">'+names.map(function(n,i){
+    var k=i+1, state=done[i]?'done':'todo', tx=done[i]?'완료':'예정';
+    if(k===2&&b.mode==='synthetic_all'&&done[i]) tx='합성 생성';
+    if(!b.loaded&&k===S.cur){state='current';tx='현재';}
+    if(k===3&&st==='blocked_g0'&&!sl){state='blocked';tx='차단 G0';}
+    if(k===4&&st==='held_g1'){state='blocked';tx='차단 G1';}
+    return '<li data-state="'+state+'" data-rail="'+k+'" tabindex="0"'+(state==='current'?' aria-current="step"':'')+'><span class="n">'+k+'</span>'+n+'<span class="st">'+tx+'</span></li>';
+  }).join('')+'</ol>';
+}
+
+function checksHTML(b){
+  var st=bstatus(b), r=lastRun(b), sl=stale(b), rv=lastReview(b);
+  if(b.loaded) return '<div class="chk-sum"><b>탑재 완료</b>'+esc(b.loaded.at)+' · '+esc(b.loaded.by)+' · 회차 '+b.loaded.runNo+'의 변환 값만 실습·AI 학습 환경에 제공됩니다.</div><div class="chk-legend">반입 건당 탑재는 한 번입니다. 다른 데이터가 필요하면 새 반입 건을 만드세요.</div>';
+  var items=[];
+  function add(sev,t,d,sec,gid){items.push({sev:sev,t:t,d:d,sec:sec,gid:gid});}
+  add('ok','원본 미포함','처리 방식은 마스킹·합성뿐입니다 (BR-OB-05).',2);
+  if(!r) add('block','변환 미실행','처리 방식을 확인하고 변환을 실행하세요.',2);
+  else if(sl) add('block','처리 방식 변경 — 재변환 필요','마지막 변환(회차 '+r.no+') 이후 처리 방식이 바뀌었습니다.',2);
+  else add('ok','변환 회차 '+r.no,'',2);
+  if(r&&!sl){
+    if(r.residual.length) add('block','잔존 민감정보 검출',r.residual.map(function(x){return SRC[x.source];}).join(', ')+' — '+GATE_TEXT.G0,3,'G0');
+    else add('ok','잔존 점검 통과','원천 '+Object.keys(r.checks).length+'건 모두 통과',3);
+  }
+  if(!rv) add('block','보안성 검토 결과 없음','결과가 기록되어야 탑재할 수 있습니다. 수행 주체·시점은 자료 없음 — 확인 필요.',4);
+  else if(rv.result==='fail') add('block','보안성 검토 미통과',GATE_TEXT.G1,4,'G1');
+  else add('ok','보안성 검토 통과',esc(rv.at),4);
+  var order={block:0,ok:1}; items.sort(function(x,y){return order[x.sev]-order[y.sev];});
+  var nb=items.filter(function(i){return i.sev==='block';}).length;
+  var sum=nb?'<b style="color:var(--block-fg)">탑재할 수 없습니다</b>차단 '+nb+'건을 해결해야 탑재 승인이 열립니다.':'<b>탑재할 수 있습니다</b>모든 점검을 통과했습니다.';
+  var bmap={block:function(i){return '<span class="ds-badge block">'+(i.gid?'<span class="gid">'+i.gid+'</span> ':'')+'차단</span>';},ok:function(){return '<span class="ds-badge done">통과</span>';}};
+  return '<div class="chk-sum" role="status">'+sum+'</div>'+items.map(function(i){
+    return '<button class="chk" type="button" data-act="goto" data-sec="'+i.sec+'"><span class="t">'+esc(i.t)+'</span>'+bmap[i.sev](i)+(i.d?'<span class="d">'+i.d+'</span>':'')+'</button>';
+  }).join('')+'<div class="chk-legend">항목을 누르면 해당 영역으로 이동합니다.</div>';
+}
+
+function actionBarHTML(b){
+  var st=bstatus(b), r=lastRun(b), sl=stale(b), rv=lastReview(b);
+  var left='<span id="abBadge">'+badge(st)+'</span><span class="savestate'+(sl?' dirty':'')+'" role="status">'+(b.loaded?'탑재 '+esc(b.loaded.at)+' · 읽기 전용':sl?'처리 방식 변경됨 — 변환을 다시 실행하세요':r?'마지막 변환 회차 '+r.no+' · '+esc(r.at):'변환 전')+'</span><span class="spacer"></span>';
+  if(b.loaded) return left+'<span class="ds-c4"><span class="why neutral">탑재된 반입 건은 바꿀 수 없습니다</span><button class="ds-btn primary" type="button" aria-disabled="true" title="탑재된 반입 건은 바꿀 수 없습니다">탑재 승인</button></span>';
+  var runBtn=b.mode==='synthetic_all'
+    ?'<button class="ds-btn" type="button" data-act="run">합성 다시 생성</button>'
+    :(r&&!sl&&!r.residual.length?'<button class="ds-btn" type="button" data-act="run">변환 다시 실행</button>':'<button class="ds-btn'+(r&&!sl?'':' primary')+'" type="button" data-act="run">변환 실행</button>');
+  var why='',gid='',tgt='';
+  if(!r){why='변환을 실행하지 않아 탑재할 수 없습니다';tgt='#sec-2';}
+  else if(sl){why='처리 방식이 바뀌어 변환을 다시 실행해야 합니다';tgt='#sec-2';}
+  else if(r.residual.length){why=GATE_TEXT.G0;gid='G0';tgt='#gateG0';}
+  else if(rv&&rv.result==='fail'){why=GATE_TEXT.G1;gid='G1';tgt='#gateG1';}
+  else if(!rv){why='보안성 검토 결과가 기록되지 않았습니다';tgt='#sec-4';}
+  var ap=why?'<span class="ds-c4"><span class="why'+(gid?'':' neutral')+'" id="apWhy">'+(gid?'<span class="gid">'+gid+'</span> ':'')+esc(why)+'</span><button class="ds-btn primary" type="button" aria-disabled="true" aria-describedby="apWhy" data-focus="'+tgt+'" title="'+esc(why)+'">탑재 승인</button></span>'
+    :'<button class="ds-btn primary" type="button" data-act="approve">탑재 승인</button>';
+  return left+runBtn+ap;
+}
+
+function renderBatch(){
+  var b=batch(S.bid), st=bstatus(b), r=lastRun(b), sl=stale(b), rv=lastReview(b), ro=!!b.loaded, A1=b.mode==='synthetic_all';
+  var relField={}; if(r&&!sl) r.residual.forEach(function(x){relField[x.field]=true;});
+  var h='<div class="ed-head"><div class="ed-head-in">'+
+    '<div class="crumb"><button type="button" data-nav="dashboard">작업 목록</button><span aria-hidden="true">/</span><span>데이터 탑재</span><span aria-hidden="true">/</span><span class="mono">'+b.code+'</span></div>'+
+    '<div class="ed-title"><h1>반입 건 '+b.code+'</h1><span class="ver">'+MODE[b.mode]+'</span><span id="hdBadge">'+badge(st)+'</span>'+
+    '<div class="rail-wrap" id="railWrap">'+railHTML(b)+'</div></div></div></div>';
+  h+='<div class="ed"><div>';
+
+  /* ① 반입 */
+  h+='<section class="card sec" id="sec-1" data-sec="1"><div class="sec-h"><span class="no">1</span><h2>반입</h2><span class="ipo">IPO '+(A1?'0.1A':'0.1')+'</span></div><div class="sec-b">'+
+    '<div class="facts"><div><b>반입 방식</b><span>'+MODE[b.mode]+'</span></div><div><b>원천</b><span>'+b.sources.map(function(k){return SRC[k];}).join(' · ')+'</span></div><div><b>레코드</b><span class="mono">'+b.records.toLocaleString('ko-KR')+'</span></div><div><b>반입</b><span class="mono" style="font-size:13px">'+esc(b.createdAt)+' · '+esc(b.by)+'</span></div></div>'+
+    '<div class="notice info"><div class="tx"><b>'+(A1?'원본 없이 합성 데이터만 생성했습니다':'원본은 이 시스템에 저장되지 않습니다')+'</b><span>'+(A1?'합성 데이터 인프라로 시나리오용 가상 데이터를 만들었습니다 (UC2 A1). 민감 항목 처리 방식 선택(②)은 건너뜁니다.':'원천 데이터는 마스킹·합성 엔진에서만 처리되고, 이 시스템에는 변환 값만 남습니다. 화면에도 변환 전 값은 표시하지 않습니다 (BR-OB-05 · U6).')+'</span></div></div>'+
+  '</div></section>';
+
+  /* ② 처리 방식 */
+  h+='<section class="card sec" id="sec-2" data-sec="2"><div class="sec-h"><span class="no">2</span><h2>민감 항목 표시본 · 처리 방식</h2><span class="ipo">IPO 0.2</span>'+
+    (!A1&&!ro?'<div class="act bulk"><label for="bulkKind">일괄 선택</label><select class="ds-select" id="bulkKind" aria-label="민감 구분">'+uniqueKinds(b).map(function(k){return '<option>'+esc(k)+'</option>';}).join('')+'</select><select class="ds-select" id="bulkTreat" aria-label="처리 방식"><option value="mask">마스킹</option><option value="synthetic">합성</option></select><button class="ds-btn sm" type="button" data-act="bulk">적용</button></div>':'')+'</div><div class="sec-b">';
+  if(A1){
+    h+='<div class="ds-inline-note">전량 합성 반입 건은 이 단계를 건너뜁니다. 모든 항목이 합성 값으로 생성됩니다.</div>';
+  }else{
+    h+='<p class="muted" style="margin:0">엔진이 식별한 민감 항목입니다. 항목마다 마스킹(가림) 또는 합성(진짜 같은 가짜 값)을 고르세요. 식별 기준은 <code>자료 없음 — 확인 필요</code>입니다.</p>';
+  }
+  h+='<div class="tbl-wrap"><table class="ds-table"><thead><tr><th>항목</th><th>민감 구분</th><th>처리 방식</th><th>변환 값 예시</th></tr></thead><tbody>'+
+    b.fields.map(function(f){
+      var applied=r?r.treat[f.id]:null, changed=r&&applied!==f.treatment;
+      var sample=!r||changed?'<span class="notouch">'+(changed?'재변환 후 표시':'변환 후 표시')+'</span>':cell(f,1,applied);
+      return '<tr'+(relField[f.id]?' class="hl"':'')+' id="frow-'+f.id+'"><td><b>'+esc(f.name)+'</b>'+(relField[f.id]?'<span class="rel">잔존 관련</span>':'')+'</td><td>'+esc(f.kind)+'</td>'+
+        '<td>'+(A1||ro?TREAT[f.treatment]:'<select class="ds-select" style="width:auto;min-height:30px" data-act="treat" data-fid="'+f.id+'" aria-label="'+esc(f.name)+' 처리 방식"><option value="mask"'+(f.treatment==='mask'?' selected':'')+'>마스킹</option><option value="synthetic"'+(f.treatment==='synthetic'?' selected':'')+'>합성</option></select>'+(changed?' <span class="ds-badge wait" style="height:20px">변경됨</span>':''))+'</td>'+
+        '<td>'+sample+'</td></tr>';
+    }).join('')+'</tbody></table></div>'+
+    '<p class="muted" style="font-size:12.5px;margin:0">원본 값 열과 "원본 보기"는 없습니다. 처리 방식에 "원본 유지"는 없습니다.</p>'+
+  '</div></section>';
+
+  /* ③ 점검 */
+  h+='<section class="card sec" id="sec-3" data-sec="3"><div class="sec-h"><span class="no">3</span><h2>변환 결과 검토 · 잔존 민감정보 점검</h2><span class="ipo">IPO 0.3 · M03</span></div><div class="sec-b">';
+  if(!r){
+    h+='<div class="ds-inline-note">아직 변환하지 않았습니다. ②에서 처리 방식을 확인하고 하단의 "변환 실행"을 누르세요.</div>';
+  }else{
+    h+='<div><h3 style="font-size:14px;margin:0 0 var(--sp-2)">원천별 점검 결과 — 회차 '+r.no+(sl?' <span class="ds-badge wait" style="height:20px">처리 방식 변경 전 결과</span>':'')+'</h3><div class="tbl-wrap"><table class="ds-table"><thead><tr><th>대상</th><th>결과</th><th>잔존 위치</th></tr></thead><tbody>'+
+      Object.keys(r.checks).map(function(k){
+        var res=r.checks[k], det=r.residual.find(function(x){return x.source===k;});
+        return '<tr'+(res==='residual'?' class="hl"':'')+'><td>'+SRC[k]+'</td><td>'+(res==='residual'?'<span class="ds-badge block">잔존 검출</span>':'<span class="ds-badge done">통과</span>')+'</td>'+
+          '<td class="finding">'+(det?'항목 <b>'+esc(fieldById(b,det.field).name)+'</b> · '+det.items.map(function(i){return '레코드 <span class="mono">#'+i.rec+'</span> '+esc(i.pattern)+' 1건';}).join(', ')+' <span class="muted">(값은 표시하지 않음)</span>':'<span class="muted">없음</span>')+'</td></tr>';
+      }).join('')+'</tbody></table></div></div>';
+    if(r.residual.length&&!sl&&!ro){
+      h+='<div class="ds-gate" id="gateG0" role="alert" tabindex="-1"><div class="hd"><span class="gid">G0</span><span class="ttl">잔존 민감정보 검출</span><span class="var">A 자기 해제</span></div><dl>'+
+        '<dt>사유</dt><dd>'+GATE_TEXT.G0+'</dd><dt>해제 주체</dt><dd>IT / 전산 시스템 관리 부서<span class="me">현재 사용자</span></dd>'+
+        '<dt>다음 행동</dt><dd><button class="ds-btn quiet sm" type="button" data-act="reselect">처리 방식 재선택</button></dd></dl></div>';
+    }
+    h+='<div><h3 style="font-size:14px;margin:var(--sp-2) 0 var(--sp-2)">변환 결과 미리보기 — 회차 '+r.no+' · 레코드 5건</h3><div class="tbl-wrap"><table class="ds-table"><thead><tr><th class="num">#</th>'+b.fields.map(function(f){return '<th>'+esc(f.name)+'</th>';}).join('')+'</tr></thead><tbody>'+
+      [1,2,3,4,5].map(function(n){return '<tr><td class="num mono">'+n+'</td>'+b.fields.map(function(f){return '<td>'+cell(f,n,r.treat[f.id])+'</td>';}).join('')+'</tr>';}).join('')+
+      '</tbody></table></div><p class="muted" style="font-size:12.5px;margin:var(--sp-2) 0 0">복사해도 변환 값만 복사됩니다.</p></div>';
+    h+='<div><h3 style="font-size:14px;margin:var(--sp-2) 0 var(--sp-2)">변환 회차 이력</h3><div class="runs">'+b.runs.slice().reverse().map(function(x){
+      var res=x.residual.length?'<span class="ds-badge block">잔존 검출</span>':'<span class="ds-badge done">전건 통과</span>';
+      return '<div class="run'+(x===r?' cur':'')+'"><span class="no">회차 '+x.no+'</span><span class="m">'+esc(x.at)+' · '+esc(x.by)+(b.loaded&&b.loaded.runNo===x.no?' · <b style="color:var(--text)">탑재 회차</b>':'')+'</span>'+res+'</div>';
+    }).join('')+'</div></div>';
+  }
+  h+='</div></section>';
+
+  /* ④ 탑재 */
+  h+='<section class="card sec" id="sec-4" data-sec="4"><div class="sec-h"><span class="no">4</span><h2>보안성 검토 · 탑재 승인</h2><span class="ipo">IPO 0.4 · M04 · H1</span></div><div class="sec-b">';
+  if(S.justLoaded&&ro){
+    h+='<div class="notice" role="status"><div class="tx"><b>탑재 완료 — '+b.code+' · 회차 '+b.loaded.runNo+'</b><span>'+esc(b.loaded.at)+' · '+esc(b.loaded.by)+'. 변환 값만 S4 클론 샌드박스와 디지털 사수(AI) 학습 환경에 제공됩니다. 원본은 탑재하지 않았습니다.</span></div><button class="ds-btn" type="button" data-nav="dashboard">작업 목록으로</button></div>';
+  }else if(ro){
+    h+='<div class="notice"><div class="tx"><b>탑재된 반입 건입니다</b><span>'+esc(b.loaded.at)+' · '+esc(b.loaded.by)+' · 회차 '+b.loaded.runNo+'. 탑재는 반입 건당 한 번이며 바꿀 수 없습니다.</span></div></div>';
+  }
+  h+='<div class="review"><div><b>보안성 검토 (Infosec Review)</b><span>'+(rv?(rv.result==='pass'?'통과':'미통과')+' · '+esc(rv.at)+' · '+esc(rv.by):'결과 미기록 · 수행 주체·시점 자료 없음 — 확인 필요')+'</span></div>'+
+    (rv?(rv.result==='pass'?'<span class="ds-badge done">통과</span>':'<span class="ds-badge block"><span class="gid">G1</span> 미통과</span>'):'<span class="ds-badge draft">미기록</span>')+'</div>';
+  if(!ro&&rv&&rv.result==='fail'){
+    h+='<div class="ds-gate" id="gateG1" role="alert" tabindex="-1"><div class="hd"><span class="gid">G1</span><span class="ttl">보안성 검토 미통과</span><span class="var">B 요청형</span></div><dl>'+
+      '<dt>사유</dt><dd>'+GATE_TEXT.G1+'</dd><dt>해제 주체</dt><dd>보안성 검토 (조직 절차) — 수행 주체 자료 없음 — 확인 필요</dd>'+
+      '<dt>다음 행동</dt><dd>'+(b.rereq?'<span class="sent" role="status"><span class="ds-badge wait">요청 발송됨</span> 수신: 보안성 검토 담당</span>':'<button class="ds-btn sm" type="button" data-act="rereq">보안성 검토 재요청 보내기</button>')+'</dd></dl></div>';
+  }
+  if(!ro&&(!rv||rv.result==='fail')){
+    h+='<div class="demo-box"><b>프로토타입 시연용 — 실제 화면에는 없음 (보안성 검토 결과 기록을 흉내 냅니다)</b><div class="ds-btnbar"><button class="ds-btn sm" type="button" data-act="rv" data-r="pass">검토 결과: 통과 기록</button><button class="ds-btn sm" type="button" data-act="rv" data-r="fail">검토 결과: 미통과 기록</button></div></div>';
+  }
+  if(!ro&&!(rv&&rv.result==='fail')) h+='<p style="margin:0">잔존 점검과 보안성 검토를 모두 통과하면 하단의 <b>탑재 승인</b>으로 마지막 변환 회차의 값만 탑재합니다.</p>';
+  h+='</div></section>';
+
+  h+='</div><aside class="checks"><section class="card" aria-labelledby="chkT"><div class="card-h"><h2 id="chkT">탑재 점검</h2><span class="sub mono">GET …/findings</span></div><div id="checksBody">'+checksHTML(b)+'</div></section></aside></div>';
+  h+='<div class="actionbar"><div class="actionbar-in" id="actionBar">'+actionBarHTML(b)+'</div></div>';
+  return h;
+}
+function uniqueKinds(b){var o=[];b.fields.forEach(function(f){if(o.indexOf(f.kind)<0)o.push(f.kind);});return o;}
+function cell(f,rec,treat){
+  var v=sampleValue(f,rec,treat);
+  return treat==='synthetic'?'<span class="ds-synth"><span class="ds-mask">'+esc(v)+'</span><span class="mk">합성</span></span>':'<span class="ds-mask">'+esc(v)+'</span>';
+}
+function refreshBatch(){
+  var b=batch(S.bid);
+  $('#railWrap').innerHTML=railHTML(b); $('#checksBody').innerHTML=checksHTML(b); $('#actionBar').innerHTML=actionBarHTML(b); $('#hdBadge').innerHTML=badge(bstatus(b));
+}
+function rerender(){var y=window.scrollY;$('#app').innerHTML=renderBatch();setupSpy();window.scrollTo(0,y);}
+
+var spy=null;
+function setupSpy(){
+  if(spy) spy.disconnect(); if(!('IntersectionObserver' in window)) return;
+  spy=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting&&S.view==='batch'){var k=+en.target.dataset.sec;if(S.cur!==k){S.cur=k;$('#railWrap').innerHTML=railHTML(batch(S.bid));}}});},{rootMargin:'-160px 0px -60% 0px'});
+  $$('.sec').forEach(function(s){spy.observe(s);});
+}
+
+/* ---------------- 대화상자 ---------------- */
+var lastFocus=null;
+function openOverlay(html){
+  var ae=document.activeElement; if(!ae||!ae.closest('#overlay')) lastFocus=ae;
+  $('#overlay').innerHTML='<div class="scrim" data-act="close-ov"></div>'+html;
+  var box=$('#overlay .dialog');
+  setTimeout(function(){var f=box.querySelector('[data-autofocus]')||box.querySelector('input,button,select');if(f)f.focus();},30);
+}
+function closeOverlay(){$('#overlay').innerHTML='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus();}
+document.addEventListener('keydown',function(e){
+  var box=$('#overlay .dialog'); if(!box) return;
+  if(e.key==='Escape'){e.preventDefault();closeOverlay();return;}
+  if(e.key==='Tab'){var f=$$('button,input,select,textarea',box).filter(function(x){return x.offsetParent!==null;});if(!f.length)return;var a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}
+});
+
+function loginDialog(state){
+  state=state||'idle'; var body='';
+  if(state==='idle'){
+    body='<div class="db"><div class="sso-box"><div class="acc"><span class="muted">인증 방식</span><b>사내 인증 시스템 (SSO)</b></div><div class="acc"><span class="muted">감지된 계정</span><span class="ds-mask">'+esc(S.user.account)+'</span></div>'+
+      '<button class="ds-btn primary lg" type="button" data-act="sso-go" data-autofocus>사내 SSO로 계속</button></div>'+
+      '<p class="muted" style="font-size:12.5px;margin:0">디지털 사수에는 별도 비밀번호가 없습니다. 접근 권한은 사내 인증 시스템과 역할로 관리합니다 (BR-OB-08).</p>'+
+      '<div class="demo-box"><b>프로토타입 시연용 — 실제 화면에는 없음</b><label class="ds-radio"><input type="radio" name="ssom" value="ok" data-act="ssomode"'+(S.ssoMode==='ok'?' checked':'')+'> 인증 성공</label><label class="ds-radio"><input type="radio" name="ssom" value="fail" data-act="ssomode"'+(S.ssoMode==='fail'?' checked':'')+'> 인증 실패 (G3)</label></div></div>';
+  }else if(state==='wait'){
+    body='<div class="db"><div class="waiting" role="status"><span class="pulse" aria-hidden="true"></span>사내 인증 시스템에서 확인하고 있습니다…</div></div>';
+  }else{
+    body='<div class="db"><div class="ds-gate" role="alert" tabindex="-1" data-autofocus><div class="hd"><span class="gid">G3</span><span class="ttl">SSO 인증 실패</span><span class="var">A + B</span></div><dl>'+
+      '<dt>사유</dt><dd>'+GATE_TEXT.G3+'</dd><dt>해제 주체</dt><dd>본인 재인증<span class="me">현재 사용자</span> · 계정·권한 문제는 IT / 전산 시스템 관리 부서</dd>'+
+      '<dt>다음 행동</dt><dd class="ds-btnbar"><button class="ds-btn sm" type="button" data-act="sso-retry">다시 인증</button>'+
+      (S.g3Requested?'<span class="sent" role="status"><span class="ds-badge wait">요청 발송됨</span> 수신: IT / 전산 시스템 관리 부서</span>':'<button class="ds-btn sm" type="button" data-act="g3-req">접근 권한 확인 요청 보내기</button>')+'</dd></dl></div>'+
+      '<div class="demo-box"><b>프로토타입 시연용</b><label class="ds-radio"><input type="radio" name="ssom" value="ok" data-act="ssomode"'+(S.ssoMode==='ok'?' checked':'')+'> 다음 시도는 성공</label><label class="ds-radio"><input type="radio" name="ssom" value="fail" data-act="ssomode"'+(S.ssoMode==='fail'?' checked':'')+'> 다음 시도도 실패</label></div></div>';
+  }
+  openOverlay('<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT"><header><h2 id="dlgT">로그인</h2><p>디지털 사수는 사내 인증 시스템(SSO)으로만 로그인합니다.</p></header>'+body+'<footer><button class="ds-btn" type="button" data-act="close-ov">'+(state==='fail'?'닫기':'취소')+'</button></footer></div>');
+}
+
+function nextCode(){var n=Math.max.apply(null,store.batches.map(function(b){return b.id;}))+1;return 'DS-'+String(n).padStart(4,'0');}
+function newDialog(state){
+  if(state==='wait'){
+    openOverlay('<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT"><header><h2 id="dlgT">새 반입 건 — '+nextCode()+'</h2></header><div class="db"><div class="waiting" role="status"><span class="pulse" aria-hidden="true"></span>'+(newMode==='synthetic_all'?'합성 데이터를 생성하고 잔존 점검을 실행하고 있습니다…':'원천 데이터를 반입하고 민감 항목을 식별하고 있습니다…')+'</div></div></div>');
+    return;
+  }
+  openOverlay('<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT"><header><h2 id="dlgT">새 반입 건 — '+nextCode()+'</h2><p>시나리오·AI 학습에 쓸 사내 데이터를 들여옵니다. 원본은 변환 엔진에서만 처리되고 이 시스템에 저장되지 않습니다.</p></header><div class="db">'+
+    '<div class="ds-field"><span class="lbl">반입 방식</span><div class="mode-cards" role="radiogroup" aria-label="반입 방식">'+
+      '<label class="mode'+(newMode==='source'?' on':'')+'"><b><input type="radio" name="nm" value="source" data-act="nmode"'+(newMode==='source'?' checked':'')+'> 원천 데이터 반입</b><span>업무 이력·로그를 반입해 민감 항목을 마스킹·합성합니다 (기본흐름)</span></label>'+
+      '<label class="mode'+(newMode==='synthetic_all'?' on':'')+'"><b><input type="radio" name="nm" value="synthetic_all" data-act="nmode"'+(newMode==='synthetic_all'?' checked':'')+'> 전량 합성 데이터 생성</b><span>원본 반입 없이 가상 데이터를 만들고 바로 점검합니다 (A1)</span></label>'+
+    '</div></div>'+
+    (newMode==='source'?
+      '<div class="ds-field"><span class="lbl">원천 종류</span><div class="kinds">'+['work_history','error_log','faq_log'].map(function(k){return '<label class="ds-check"><input type="checkbox" name="nk" value="'+k+'"'+(k==='error_log'?' checked':'')+'> '+SRC[k]+'</label>';}).join('')+'</div><span class="ds-ferr" id="nkErr" hidden>원천 종류를 1개 이상 고르세요.</span></div>'
+      :'<div class="ds-field"><label for="nRec">생성 레코드 수</label><input class="ds-input" id="nRec" type="number" min="1" value="500" style="max-width:180px"><span class="ds-help">생성 규칙은 자료 없음 — 확인 필요. 항목은 표준 템플릿(사용자 ID·오류 내용 본문·거래 금액)을 씁니다.</span></div>')+
+  '</div><footer><button class="ds-btn" type="button" data-act="close-ov">취소</button><button class="ds-btn primary" type="button" data-act="create">'+(newMode==='source'?'반입하고 민감 항목 식별':'합성 데이터 생성')+'</button></footer></div>');
+}
+var newMode='source';
+
+function approveDialog(){
+  var b=batch(S.bid), r=lastRun(b);
+  openOverlay('<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT"><header><h2 id="dlgT">'+b.code+'을(를) 탑재할까요?</h2><p>탑재는 반입 건당 한 번이며 되돌릴 수 없습니다.</p></header><div class="db">'+
+    '<ul class="rules" style="font-size:13.5px"><li>회차 '+r.no+'의 <b>변환 값만</b> 탑재합니다. 원본은 탑재하지 않습니다 (BR-OB-05).</li><li>S4 클론 샌드박스와 디지털 사수(AI) 학습 환경이 이 데이터를 씁니다.</li><li>잔존 점검 전건 통과(G0) · 보안성 검토 통과(G1)를 확인했습니다.</li></ul>'+
+  '</div><footer><button class="ds-btn" type="button" data-act="close-ov" data-autofocus>취소</button><button class="ds-btn primary" type="button" data-act="approve-go">탑재 승인</button></footer></div>');
+}
+
+/* ---------------- 주 렌더 ---------------- */
+function render(){
+  renderTop();
+  var app=$('#app'), spec=$('#specView');
+  if(S.view==='spec'){app.innerHTML='';spec.hidden=false;return;}
+  spec.hidden=true;
+  if(S.view==='batch'&&S.bid&&S.auth==='ok'){app.innerHTML=renderBatch();setupSpy();return;}
+  S.view='dashboard'; app.innerHTML=S.auth==='ok'?renderIT():renderAnon();
+}
+function openBatch(id,sec){S.bid=id;S.view='batch';S.cur=1;S.justLoaded=false;render();if(sec)setTimeout(function(){focusTarget('#sec-'+sec);},40);else window.scrollTo(0,0);}
+function focusTarget(sel){
+  var el=$(sel); if(!el) return;
+  el.scrollIntoView({block:'center',behavior:'smooth'});
+  setTimeout(function(){
+    if(el.classList.contains('ds-gate')){el.focus({preventScroll:true});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}
+    else if(el.matches('button,input,select,textarea')) el.focus({preventScroll:true});
+    else{var f=el.querySelector('select,button:not([aria-disabled]),input');if(f)f.focus({preventScroll:true});}
+  },250);
+}
+
+/* ---------------- 이벤트 ---------------- */
+document.addEventListener('click',function(e){
+  var li=e.target.closest('.ds-rail li[data-rail]');
+  if(li){var k=+li.dataset.rail;if(li.dataset.state==='blocked')focusTarget(k===3?'#gateG0':'#gateG1');else focusTarget('#sec-'+k);return;}
+  var t=e.target.closest('[data-nav],[data-act],[data-focus]'); if(!t) return;
+  if(t.getAttribute('aria-disabled')==='true'){
+    e.preventDefault();
+    if(t.dataset.focus) focusTarget(t.dataset.focus);
+    else if(t.dataset.act==='login-why'||(t.dataset.nav&&S.auth!=='ok')) loginDialog();
+    return;
+  }
+  if(t.dataset.nav){var go=t.dataset.nav;if(go==='batch'&&!S.bid)return;S.view=go;if(go==='batch')S.justLoaded=false;render();window.scrollTo(0,0);return;}
+  var act=t.dataset.act, b=S.bid?batch(S.bid):null;
+  switch(act){
+    case 'login': loginDialog(); break;
+    case 'close-ov': closeOverlay(); break;
+    case 'sso-go': case 'sso-retry':
+      loginDialog('wait');
+      setTimeout(function(){
+        if(S.ssoMode==='fail') loginDialog('fail');
+        else{closeOverlay();S.auth='ok';S.view='dashboard';render();window.scrollTo(0,0);setTimeout(function(){var h=$('.page-head h1');if(h){h.setAttribute('tabindex','-1');h.focus();}},30);}
+      },900); break;
+    case 'g3-req': S.g3Requested=true; loginDialog('fail'); break;
+    case 'usermenu':
+      var u=t.parentNode, m=u.querySelector('.menu');
+      if(m){m.remove();t.setAttribute('aria-expanded','false');break;}
+      u.insertAdjacentHTML('beforeend','<div class="menu" role="menu"><div class="who"><b>'+esc(S.user.name)+' '+esc(S.user.title)+'</b>'+esc(S.user.dept)+'<br><span class="ds-mask">'+esc(S.user.account)+'</span><div style="margin-top:6px"><span class="ds-badge done">'+esc(S.user.role)+'</span></div></div><button type="button" role="menuitem" data-nav="dashboard">작업 목록</button><button type="button" role="menuitem" data-act="logout">로그아웃</button></div>');
+      t.setAttribute('aria-expanded','true'); break;
+    case 'logout': S.auth='anon';S.bid=null;S.view='dashboard';S.g3Requested=false;render();window.scrollTo(0,0); break;
+    case 'filter': S.filter=t.dataset.f; render(); break;
+    case 'new': newMode='source'; newDialog(); break;
+    case 'create':
+      var kinds=$$('input[name="nk"]:checked').map(function(x){return x.value;});
+      if(newMode==='source'&&!kinds.length){$('#nkErr').hidden=false;break;}
+      var recs=newMode==='synthetic_all'?Math.max(1,+($('#nRec').value||500)):0;
+      var code=nextCode(), id=+code.slice(3), mode2=newMode;
+      newDialog('wait');
+      setTimeout(function(){
+        var nb={id:id,code:code,mode:mode2,createdAt:now(),by:S.user.name,runs:[],reviews:[],loaded:null,rereq:false};
+        if(mode2==='synthetic_all'){
+          nb.sources=['synthetic']; nb.records=recs;
+          nb.fields=[fld('사용자 ID','개인정보','synthetic'),fld('오류 내용 본문','자유 서술','synthetic'),fld('거래 금액','실거래가','synthetic')];
+          store.batches.push(nb); nb.runs.push(evaluateRun(nb,1));
+        }else{
+          nb.sources=kinds; nb.records=kinds.length*1170+82; nb.fields=[];
+          kinds.forEach(function(k){FIELD_TEMPLATE[k].forEach(function(p){if(!nb.fields.some(function(f){return f.name===p[0];}))nb.fields.push(fld(p[0],p[1],'mask'));});});
+          store.batches.push(nb);
+        }
+        closeOverlay(); openBatch(nb.id, mode2==='synthetic_all'?3:2);
+      },900); break;
+    case 'open': openBatch(+t.dataset.bid); break;
+    case 'goto': focusTarget('#sec-'+t.dataset.sec); break;
+    case 'bulk':
+      var kd=$('#bulkKind').value, tr=$('#bulkTreat').value;
+      b.fields.forEach(function(f){if(f.kind===kd)f.treatment=tr;}); rerender(); break;
+    case 'run':
+      b.runs.push(evaluateRun(b,b.runs.length+1)); S.justLoaded=false; rerender(); setTimeout(function(){focusTarget(lastRun(b).residual.length?'#gateG0':'#sec-3');},30); break;
+    case 'reselect':
+      var rr=lastRun(b), fid=rr.residual[0].field, sel=$('[data-act="treat"][data-fid="'+fid+'"]');
+      if(sel){sel.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(function(){sel.focus({preventScroll:true});},250);} break;
+    case 'rereq': b.rereq=true; rerender(); break;
+    case 'rv': b.reviews.push({result:t.dataset.r,at:now(),by:'보안성 검토 담당'}); rerender(); break;
+    case 'approve': approveDialog(); break;
+    case 'approve-go':
+      b.loaded={at:now(),by:S.user.name,runNo:lastRun(b).no}; S.justLoaded=true; closeOverlay(); rerender(); setTimeout(function(){focusTarget('#sec-4');},30); break;
+  }
+});
+document.addEventListener('change',function(e){
+  var t=e.target, act=t.dataset.act;
+  if(act==='ssomode'){S.ssoMode=t.value;return;}
+  if(act==='nmode'){newMode=t.value;newDialog();return;}
+  if(act==='treat'){var b=batch(S.bid);fieldById(b,+t.dataset.fid).treatment=t.value;rerender();var s=$('[data-act="treat"][data-fid="'+t.dataset.fid+'"]');if(s)s.focus({preventScroll:true});}
+});
+document.addEventListener('keydown',function(e){
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ds-rail li[data-rail]')){e.preventDefault();e.target.click();}
+});
+document.addEventListener('click',function(e){var m=$('.menu');if(m&&!e.target.closest('.user')){m.remove();var b=$('.user-btn');if(b)b.setAttribute('aria-expanded','false');}});
+
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UC5 채점 결과 화면</title>
+<meta name="description" content="UC5 미션 채점 결과 확인 — 초기 대시보드(주요 기능·우측 상단 SSO 로그인), 신입사원 채점 결과(S5-A), 관리자 채점 관리(S5-B) 프로토타입과 화면 명세. SD_05 스타일가이드 토큰·컴포넌트 적용">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 1·3절은 SD_05_스타일가이드_디지털사수.html 의 토큰과 ds-* 컴포넌트를 원문 그대로 옮긴 것 — 값 변경 금지 */
+/* =========================================================
+   1. 디자인 토큰 — 라이트 (기본)
+   ========================================================= */
+:root{
+  color-scheme: light;
+  /* 중립 */
+  --bg:#F5F6F8;
+  --surface:#FFFFFF;
+  --surface-2:#F0F2F5;
+  --surface-3:#E6E9EE;
+  --border:#D6DBE2;
+  --border-strong:#A9B2BF;
+  --text:#171C24;
+  --text-2:#47505E;
+  --text-3:#626B79;
+  --text-inverse:#FFFFFF;
+
+  /* 브랜드·주 행동 (상태 색이 아님) */
+  --primary:#2350C8;
+  --primary-hover:#1B3FA0;
+  --primary-soft:#E9EFFC;
+  --primary-border:#B6C7F2;
+  --on-primary:#FFFFFF;
+  --focus:#2350C8;
+
+  /* 상태 3계열 (SD_02 §12 — 3종 이상 늘리지 않는다) */
+  --block-fg:#B42318;      /* 차단 G# */
+  --block-strong:#D92D20;
+  --block-bg:#FEF1EF;
+  --block-border:#F2B8B0;
+
+  --wait-fg:#8A5300;       /* 보류·대기 */
+  --wait-bg:#FFF5D9;
+  --wait-border:#EBCB7B;
+
+  --done-fg:#3C4553;       /* 완료·정상 = 중립 */
+  --done-bg:#EDF0F3;
+  --done-border:#CBD1DA;
+
+  /* 근거 조문 (브랜드 계열 재사용) */
+  --cite-fg:#1E4FB8;
+  --cite-bg:#EAF0FD;
+  --cite-border:#B6C7F2;
+
+  /* 클론 영역 경계 (내부는 실제 프로그램 스타일) */
+  --clone-frame:#7A8494;
+  --clone-label-bg:#3A4250;
+  --clone-label-fg:#FFFFFF;
+
+  /* 그림자·스크림 */
+  --shadow-1:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --shadow-2:0 4px 8px -2px rgba(16,24,40,.10),0 2px 4px -2px rgba(16,24,40,.06);
+  --shadow-3:0 16px 32px -8px rgba(16,24,40,.22);
+  --scrim:rgba(15,20,28,.40);
+
+  /* 타이포 */
+  --font-sans:"Pretendard","IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono","D2Coding",ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  /* 간격 (4px 기반) */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px;
+
+  /* 반경 */
+  --r-sm:4px; --r-md:6px; --r-lg:10px; --r-pill:999px;
+}
+
+/* 다크 — OS 설정 (사용자가 라이트를 고정하지 않았을 때) */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0F1318; --surface:#161B22; --surface-2:#1C222B; --surface-3:#252C37;
+    --border:#2E3642; --border-strong:#4A5464;
+    --text:#E7EBF0; --text-2:#B4BCC8; --text-3:#959EAB; --text-inverse:#0F1318;
+    --primary:#6C95F5; --primary-hover:#8FB0FA; --primary-soft:#1A2744; --primary-border:#2F4A86; --on-primary:#0B1220; --focus:#8FB0FA;
+    --block-fg:#FF9B8F; --block-strong:#F06A5B; --block-bg:#2C1714; --block-border:#6B2A22;
+    --wait-fg:#F2C063; --wait-bg:#2A2110; --wait-border:#6A5217;
+    --done-fg:#C3CAD4; --done-bg:#222933; --done-border:#3A4350;
+    --cite-fg:#9AB8FA; --cite-bg:#18243D; --cite-border:#2F4A86;
+    --clone-frame:#6B7584; --clone-label-bg:#C9D0DA; --clone-label-fg:#0F1318;
+    --shadow-1:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 4px 10px rgba(0,0,0,.45); --shadow-3:0 16px 40px rgba(0,0,0,.6);
+    --scrim:rgba(0,0,0,.6);
+  }
+}
+/* 다크 — 수동 선택 */
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0F1318; --surface:#161B22; --surface-2:#1C222B; --surface-3:#252C37;
+  --border:#2E3642; --border-strong:#4A5464;
+  --text:#E7EBF0; --text-2:#B4BCC8; --text-3:#959EAB; --text-inverse:#0F1318;
+  --primary:#6C95F5; --primary-hover:#8FB0FA; --primary-soft:#1A2744; --primary-border:#2F4A86; --on-primary:#0B1220; --focus:#8FB0FA;
+  --block-fg:#FF9B8F; --block-strong:#F06A5B; --block-bg:#2C1714; --block-border:#6B2A22;
+  --wait-fg:#F2C063; --wait-bg:#2A2110; --wait-border:#6A5217;
+  --done-fg:#C3CAD4; --done-bg:#222933; --done-border:#3A4350;
+  --cite-fg:#9AB8FA; --cite-bg:#18243D; --cite-border:#2F4A86;
+  --clone-frame:#6B7584; --clone-label-bg:#C9D0DA; --clone-label-fg:#0F1318;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 4px 10px rgba(0,0,0,.45); --shadow-3:0 16px 40px rgba(0,0,0,.6);
+  --scrim:rgba(0,0,0,.6);
+}
+
+/* =========================================================
+   3. 제품 컴포넌트 (ds-*) — 실제 구현의 기준
+   ========================================================= */
+.ds{font-family:var(--font-sans);color:var(--text)}
+
+/* 버튼 */
+.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .12s,border-color .12s}
+.ds-btn:hover{background:var(--surface-2)}
+.ds-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.ds-btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.ds-btn.quiet{border-color:transparent;background:transparent;color:var(--primary)}
+.ds-btn.quiet:hover{background:var(--primary-soft)}
+.ds-btn.sm{min-height:28px;padding:0 10px;font-size:13px}
+.ds-btn.lg{min-height:44px;padding:0 20px;font-size:15px}
+/* C4 — aria-disabled: 포커스 가능, 사유 표시 */
+.ds-btn[aria-disabled="true"]{background:var(--surface-2);border-color:var(--border);color:var(--text-3);cursor:not-allowed;border-style:dashed}
+.ds-btn[aria-disabled="true"]:hover{background:var(--surface-2)}
+.ds-c4{display:inline-flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.ds-c4 .why{font-size:13px;color:var(--block-fg);display:inline-flex;gap:6px;align-items:baseline}
+.ds-c4 .why .gid{font-family:var(--font-mono);font-weight:600}
+.ds-btnbar{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.ds-btnbar.end{justify-content:flex-end}
+
+/* 입력 */
+.ds-field{display:grid;gap:4px}
+.ds-field label{font-size:13px;font-weight:600;color:var(--text-2)}
+.ds-input,.ds-select{font:inherit;font-size:14px;min-height:36px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text);width:100%}
+.ds-input:focus{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+.ds-input[aria-invalid="true"]{border-color:var(--block-strong);border-width:2px}
+.ds-help{font-size:12.5px;color:var(--text-3)}
+.ds-inline-warn{font-size:13px;color:var(--wait-fg);background:var(--wait-bg);border:1px solid var(--wait-border);border-radius:var(--r-md);padding:6px 10px}
+.ds-radio,.ds-check{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin-right:var(--sp-4)}
+.ds-radio input,.ds-check input{accent-color:var(--primary);width:16px;height:16px}
+
+/* C5 상태 배지 (lozenge) */
+.ds-badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--r-sm);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;border:1px solid}
+.ds-badge .gid{font-family:var(--font-mono);font-weight:600;opacity:.9}
+.ds-badge.block{color:var(--block-fg);background:var(--block-bg);border-color:var(--block-border)}
+.ds-badge.wait{color:var(--wait-fg);background:var(--wait-bg);border-color:var(--wait-border)}
+.ds-badge.done{color:var(--done-fg);background:var(--done-bg);border-color:var(--done-border)}
+.ds-badge.draft{color:var(--text-2);background:transparent;border-color:var(--border-strong);border-style:dashed}
+
+/* C6 마스킹 값 셀 */
+.ds-mask{font-family:var(--font-mono);font-size:13.5px;letter-spacing:.02em;user-select:all}
+.ds-synth{display:inline-flex;align-items:center;gap:6px}
+.ds-synth .mk{font-family:var(--font-sans);font-size:11px;font-weight:700;padding:1px 6px;border-radius:var(--r-sm);border:1px dashed var(--border-strong);color:var(--text-2)}
+
+/* C1 진행 레일 */
+.ds-rail{list-style:none;margin:0;padding:0;display:flex;align-items:stretch;gap:0;flex-wrap:wrap;counter-reset:none}
+.ds-rail li{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;font-size:13.5px;color:var(--text-2);position:relative;border:1.5px solid transparent;border-radius:var(--r-md);white-space:nowrap}
+.ds-rail li + li::before{content:"";width:14px;height:1.5px;background:var(--border-strong);position:absolute;left:-10px;top:50%}
+.ds-rail li + li{margin-left:12px}
+.ds-rail .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--surface-3);color:var(--text-2);flex:none}
+.ds-rail .st{font-size:11.5px;font-weight:600;color:var(--text-3)}
+.ds-rail li[data-state="done"] .n{background:var(--text-2);color:var(--surface)}
+.ds-rail li[data-state="current"]{border-color:var(--primary);color:var(--text);font-weight:600;background:var(--surface)}
+.ds-rail li[data-state="current"] .n{background:var(--primary);color:var(--on-primary)}
+.ds-rail li[data-state="current"] .st{color:var(--primary)}
+.ds-rail li[data-state="blocked"]{border-color:var(--block-strong);color:var(--block-fg);font-weight:600;background:var(--block-bg);cursor:pointer}
+.ds-rail li[data-state="blocked"] .n{background:var(--block-strong);color:#fff}
+.ds-rail li[data-state="blocked"] .st{color:var(--block-fg);font-family:var(--font-mono)}
+.ds-rail li[data-state="todo"]{color:var(--text-3)}
+.ds-rail li[data-state="todo"] .n{background:transparent;border:1.5px dashed var(--border-strong);color:var(--text-3)}
+.ds-rail.readonly li{opacity:.85}
+.rail-host{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-2) var(--sp-4)}
+.rail-host .role{font-size:12px;font-weight:700;color:var(--text-3);min-width:84px}
+
+/* C2 게이트 차단 블록 */
+.ds-gate{border:1px solid var(--block-border);border-left:4px solid var(--block-strong);background:var(--block-bg);border-radius:var(--r-md);padding:var(--sp-4) var(--sp-5);color:var(--text);scroll-margin-top:90px}
+.ds-gate:focus{outline:2px solid var(--block-strong);outline-offset:2px}
+.ds-gate.flash{animation:gateflash .9s ease-out 1}
+@keyframes gateflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--block-strong) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.ds-gate .hd{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3);flex-wrap:wrap}
+.ds-gate .gid{font-family:var(--font-mono);font-weight:700;font-size:12.5px;color:#fff;background:var(--block-strong);padding:2px 8px;border-radius:var(--r-sm)}
+.ds-gate .ttl{font-weight:700;font-size:15px;color:var(--block-fg)}
+.ds-gate .var{margin-left:auto;font-size:11.5px;color:var(--text-3);border:1px solid var(--block-border);padding:1px 8px;border-radius:var(--r-pill);background:var(--surface)}
+.ds-gate dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+.ds-gate dt{color:var(--text-2);font-weight:600}
+.ds-gate dd{margin:0}
+.ds-gate .me{font-size:11.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border:1px solid var(--primary-border);padding:0 6px;border-radius:var(--r-sm);margin-left:6px}
+.ds-gate .sent{font-size:13px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
+.ds-gate.wall{border-left-style:double;border-left-width:6px}
+
+/* C3 근거 조문 칩·드로어 */
+.ds-cite{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:var(--r-pill);border:1px solid var(--cite-border);background:var(--cite-bg);color:var(--cite-fg);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ds-cite:hover{border-color:var(--cite-fg)}
+.ds-cite .sec{font-family:var(--font-mono);font-size:11.5px}
+.ds-cite.unlinked{background:transparent;color:var(--block-fg);border:1px dashed var(--block-strong);cursor:pointer}
+.ds-cite.edit::after{content:"편집";font-size:10.5px;padding:0 5px;margin-left:2px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--cite-border)}
+.ds-sup{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:var(--r-sm);font-size:11px;font-weight:700;font-family:var(--font-mono);background:var(--cite-bg);color:var(--cite-fg);border:1px solid var(--cite-border);cursor:pointer;vertical-align:2px;margin:0 1px}
+
+.drawer-scrim{position:fixed;inset:0;background:var(--scrim);z-index:60;opacity:0;pointer-events:none;transition:opacity .18s}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--surface);z-index:61;box-shadow:var(--shadow-3);transform:translateX(100%);transition:transform .2s ease;display:flex;flex-direction:column;border-left:1px solid var(--border)}
+.drawer.open{transform:none}
+.drawer-scrim.open{opacity:1;pointer-events:auto}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.drawer header h3{margin:0;font-size:16px}
+.drawer .tabs{display:flex;gap:2px;padding:0 var(--sp-5);border-bottom:1px solid var(--border)}
+.drawer .tabs button{font:inherit;font-size:13.5px;padding:10px 12px;background:none;border:0;border-bottom:2px solid transparent;color:var(--text-2);cursor:pointer}
+.drawer .tabs button[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.drawer .body{padding:var(--sp-5);overflow:auto;flex:1}
+.drawer .clause{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-4);font-size:14.5px;line-height:1.75}
+.drawer .ro{font-size:12px;color:var(--text-3);margin-top:var(--sp-2)}
+.drawer footer{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--border);font-size:12.5px;color:var(--text-3)}
+.drawer footer b{color:var(--text-2);font-weight:600}
+
+/* 데이터 표 (제품) */
+.ds-table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface)}
+.ds-table th,.ds-table td{padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+.ds-table thead th{font-size:12px;color:var(--text-2);background:var(--surface-2);font-weight:600;white-space:nowrap}
+.ds-table td.reason{color:var(--text-2);font-weight:600}
+.ds-table tr.hl td{background:var(--block-bg)}
+
+/* 화면 패턴 — 앱 셸 */
+.app{border:1px solid var(--border-strong);border-radius:var(--r-lg);overflow:hidden;background:var(--bg);box-shadow:var(--shadow-2)}
+.app-head{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) var(--sp-5);background:var(--surface);border-bottom:1px solid var(--border)}
+.app-head .ttl{font-weight:700;font-size:14.5px}
+.app-head .ver{font-family:var(--font-mono);font-size:12px;color:var(--text-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 6px}
+.app-body{padding:var(--sp-5)}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--sp-4)}
+
+.clone{border:2px dashed var(--clone-frame);border-radius:var(--r-md);position:relative;padding:28px 0 0;background:#E9EBEE}
+.clone .clabel{position:absolute;top:0;left:0;right:0;height:22px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--clone-label-bg);color:var(--clone-label-fg);font-size:11.5px;font-weight:600}
+/* 클론 내부: 레거시 ERP 예시 — 시뮬레이터 토큰을 쓰지 않는다 (U5) */
+.legacy{font-family:"Malgun Gothic","Apple SD Gothic Neo",Dotum,sans-serif;font-size:12px;color:#000;background:#F0F0F0;margin:0 8px 8px;border:1px solid #8C8C8C}
+.legacy .lt{background:linear-gradient(#5B7DB1,#3E5F94);color:#fff;font-weight:700;padding:3px 8px;font-size:12px}
+.legacy table{border-collapse:collapse;width:100%}
+.legacy td{border:1px solid #B5B5B5;padding:3px 6px;background:#fff}
+.legacy td.k{background:#DDE5F0;width:96px;font-weight:700}
+.legacy input{font:inherit;font-size:12px;border:1px solid #7F9DB9;padding:1px 3px;width:140px;background:#fff;color:#000}
+.legacy input.err{background:#FFFFE1;border-color:#C00}
+.legacy .emsg{color:#C00;font-size:11.5px;padding:3px 6px}
+.legacy .lbar{padding:4px 6px;text-align:right;background:#E4E4E4;border-top:1px solid #B5B5B5}
+.legacy button{font:inherit;font-size:12px;padding:1px 10px;border:1px solid #707070;background:linear-gradient(#FDFDFD,#DCDCDC);color:#000}
+.below-clone{padding:var(--sp-4) var(--sp-4) var(--sp-4);background:var(--surface);border-top:1px solid var(--border)}
+.below-clone .q{font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);display:flex;flex-direction:column;min-height:100%}
+.panel .ph{display:flex;align-items:center;gap:8px;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border)}
+.panel .ph .av{width:24px;height:24px;border-radius:6px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid var(--primary-border)}
+.panel .ph b{font-size:14px}
+.panel .ph .sub{font-size:12px;color:var(--text-3);margin-left:auto}
+.panel .pb{padding:var(--sp-4);display:grid;gap:var(--sp-3);flex:1}
+.panel .msg{font-size:14px;line-height:1.7}
+.panel .msg h5{margin:0 0 4px;font-size:12.5px;color:var(--text-3);font-weight:600}
+.panel .clause-inline{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3);font-size:13.5px}
+.panel .clause-inline .cap{font-size:11.5px;color:var(--text-3);margin-bottom:4px}
+.panel .pf{display:flex;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--border)}
+.waiting{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3)}
+.waiting .pulse{width:8px;height:8px;border-radius:50%;background:var(--text-3);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.globalbar{background:var(--block-strong);color:#fff;font-size:13.5px;padding:8px var(--sp-5);display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center}
+.globalbar .mono{background:rgba(255,255,255,.18);padding:0 6px;border-radius:var(--r-sm)}
+
+.var-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:var(--sp-4)}
+.var-tabs button{font:inherit;font-size:13px;padding:6px 12px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer}
+.var-tabs button[aria-selected="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
+
+.mapping td:first-child{font-family:var(--font-mono);font-weight:700;white-space:nowrap}
+.kicker-list{counter-reset:k;list-style:none;padding:0;margin:0}
+.kicker-list li{counter-increment:k;position:relative;padding:0 0 var(--sp-3) 36px}
+.kicker-list li::before{content:counter(k);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--text-2)}
+
+
+/* =========================================================
+   4. UC4 화면 — 앱 셸 (SD_05 §6 배치 규칙 적용)
+   ========================================================= */
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--primary)}
+code,.mono{font-family:var(--font-mono);font-size:.92em}
+code{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 4px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.muted{color:var(--text-3)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1,h2,h3{letter-spacing:-.01em}
+
+/* 머리줄 — 높이 56px, 스크롤해도 고정 */
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:var(--sp-4);min-height:56px;padding:0 var(--sp-6);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);box-shadow:var(--shadow-2)}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;font:inherit;color:var(--text);cursor:pointer;flex:none}
+.brand .mark{width:30px;height:30px;border-radius:7px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700;font-size:14px}
+.brand b{font-size:15px}
+.brand small{font-size:12px;color:var(--text-3);font-weight:400}
+.gnav{display:flex;gap:2px;overflow-x:auto;min-width:0}
+.gnav button{font:inherit;font-size:14px;font-weight:600;color:var(--text-2);background:none;border:0;border-radius:var(--r-md);padding:7px 12px;cursor:pointer;white-space:nowrap}
+.gnav button:hover{background:var(--surface-2);color:var(--text)}
+.gnav button[aria-current="page"]{background:var(--primary-soft);color:var(--primary)}
+.gnav button[aria-disabled="true"]{color:var(--text-3);cursor:not-allowed}
+.gnav button[aria-disabled="true"]:hover{background:none}
+.spacer{flex:1}
+.theme-btn{font:inherit;font-size:13px;padding:6px 10px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.theme-btn:hover{background:var(--surface-2)}
+#authSlot{position:relative;flex:none}
+.user-btn{display:flex;align-items:center;gap:8px;font:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-pill);padding:3px 12px 3px 3px;cursor:pointer;color:var(--text)}
+.user-btn:hover{background:var(--surface-2)}
+.av{width:28px;height:28px;border-radius:50%;background:var(--primary-soft);border:1px solid var(--primary-border);color:var(--primary);display:grid;place-items:center;font-size:12.5px;font-weight:700;flex:none}
+.user-btn .nm{display:flex;flex-direction:column;line-height:1.2;text-align:left;font-size:13px;font-weight:600}
+.user-btn .nm small{font-size:11.5px;color:var(--text-3);font-weight:500}
+.menu{position:absolute;right:0;top:calc(100% + 6px);width:260px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:var(--sp-2);display:none;z-index:45}
+.menu.open{display:block}
+.menu .who{padding:var(--sp-3);border-bottom:1px solid var(--border);margin-bottom:var(--sp-2);font-size:13px}
+.menu .who b{display:block;font-size:14px}
+.menu .who .mono{color:var(--text-3)}
+.menu button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;background:none;border:0;border-radius:var(--r-md);padding:8px 10px;color:var(--text);cursor:pointer}
+.menu button:hover{background:var(--surface-2)}
+
+/* 페이지 */
+.page{max-width:1280px;margin:0 auto;padding:var(--sp-8) var(--sp-8) var(--sp-16)}
+.page.narrow{max-width:1080px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;margin-bottom:var(--sp-6)}
+.page-head h1{font-size:28px;line-height:1.3;margin:0 0 var(--sp-1)}
+.page-head p{margin:0;color:var(--text-2);max-width:680px;font-size:16px}
+.eyebrow{font-size:12px;font-weight:600;color:var(--primary);letter-spacing:.04em;margin-bottom:var(--sp-1)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-1)}
+.card-h{display:flex;align-items:baseline;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.card-h h2{font-size:17px;margin:0}
+.card-h .sub{font-size:13px;color:var(--text-3)}
+.card-h .act{margin-left:auto}
+.card-b{padding:var(--sp-5)}
+.grid-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--sp-5);align-items:start}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-5);min-width:0}
+.empty{padding:var(--sp-6);text-align:center;color:var(--text-3);font-size:14px}
+
+/* 비로그인 대시보드 */
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--sp-8);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-8);box-shadow:var(--shadow-1);margin-bottom:var(--sp-6)}
+.hero h1{font-size:30px;line-height:1.3;margin:0 0 var(--sp-3)}
+.hero p{color:var(--text-2);font-size:16px;max-width:620px}
+.promise{display:grid;gap:var(--sp-3);align-content:start}
+.promise > div{display:flex;gap:var(--sp-3);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4)}
+.promise .k{font-family:var(--font-mono);font-size:11.5px;font-weight:600;color:var(--primary);background:var(--primary-soft);border:1px solid var(--primary-border);border-radius:var(--r-sm);padding:0 6px;height:20px;flex:none;margin-top:2px}
+.promise b{display:block;font-size:14px}
+.promise span{font-size:13px;color:var(--text-2)}
+.feat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4)}
+.feat{padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-2);box-shadow:none}
+.feat.scope{border:2px solid var(--primary)}
+.feat .top{display:flex;align-items:center;gap:var(--sp-2)}
+.feat .uc{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 6px}
+.feat .scr{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--text-3)}
+.feat h3{font-size:16px;margin:var(--sp-1) 0 0}
+.feat p{font-size:14px;color:var(--text-2);margin:0;flex:1}
+.feat .role{font-size:12.5px;color:var(--text-3)}
+.feat .ft{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);border-top:1px solid var(--border);padding-top:var(--sp-3);margin-top:var(--sp-1)}
+.feat .ft .why{font-size:12.5px;color:var(--text-3)}
+.how{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3)}
+.how li{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-4)}
+.how .n{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--text-3)}
+.how b{display:block;font-size:14.5px;margin:2px 0 4px}
+.how span{font-size:13px;color:var(--text-2)}
+.flow{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.flow .par{display:grid;gap:var(--sp-2)}
+.flow .p{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:13px;display:grid;min-width:150px}
+.flow .p.on{border:2px solid var(--primary);background:var(--primary-soft)}
+.flow .p .id{font-family:var(--font-mono);font-size:11.5px;color:var(--text-3)}
+.flow .p span:last-child{color:var(--text-3);font-size:12px}
+.flow .ar{color:var(--text-3)}
+.login-card{display:grid;gap:var(--sp-3);align-content:start}
+.login-card .acct{display:flex;justify-content:space-between;gap:var(--sp-3);font-size:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4)}
+
+/* 로그인 후 대시보드 (S0) */
+.resume{display:flex;align-items:center;gap:var(--sp-5);flex-wrap:wrap;background:var(--surface);border:1px solid var(--primary-border);border-left:4px solid var(--primary);border-radius:var(--r-lg);padding:var(--sp-5) var(--sp-6);box-shadow:var(--shadow-1);margin-bottom:var(--sp-5)}
+.resume .tx{flex:1;min-width:240px}
+.resume .tx .eyebrow{margin:0}
+.resume .tx b{display:block;font-size:19px;margin:2px 0}
+.resume .tx span{font-size:14px;color:var(--text-2)}
+.steps-mini{display:flex;gap:6px;margin-top:var(--sp-2);flex-wrap:wrap}
+.steps-mini i{font-style:normal;font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r-sm);border:1px solid var(--border);color:var(--text-3)}
+.steps-mini i.d{background:var(--done-bg);color:var(--done-fg);border-color:var(--done-border)}
+.steps-mini i.c{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);text-align:left;font:inherit;color:var(--text);cursor:pointer;box-shadow:var(--shadow-1)}
+.tile:hover{border-color:var(--border-strong)}
+.tile[aria-pressed="true"]{border:2px solid var(--primary);padding:calc(var(--sp-4) - 1px)}
+.tile .lb{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);font-weight:600}
+.tile .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+.tile .v small{font-size:13px;font-weight:500;color:var(--text-3);margin-left:3px}
+.tile .d{font-size:12px;color:var(--text-3)}
+.tips{margin:0;padding-left:18px;font-size:14px;color:var(--text-2)}
+.tips li{margin-bottom:6px}
+.qa-ex{display:grid;gap:var(--sp-2);font-size:13.5px}
+.qa-ex .q{align-self:end;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:6px 10px}
+.ds-table td.num,.ds-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto}
+
+/* S4 모의 실습 */
+.s4-head{position:sticky;top:56px;z-index:30;background:var(--surface);border-bottom:1px solid var(--border);padding:var(--sp-3) var(--sp-8)}
+.s4-head .row{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:var(--sp-3) var(--sp-5);flex-wrap:wrap}
+.s4-head h1{font-size:18px;margin:0}
+.s4-head .ver{font-family:var(--font-mono);font-size:12px;color:var(--text-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 6px}
+.s4-head .meta{font-size:12.5px;color:var(--text-3)}
+.s4-body{max-width:1440px;margin:0 auto;padding:var(--sp-5) var(--sp-8) var(--sp-12)}
+.demo-bar{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;font-size:13px;color:var(--text-2);border:1px dashed var(--border-strong);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);margin-bottom:var(--sp-4);background:var(--surface)}
+.demo-bar b{font-size:12px;color:var(--text-3)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.seg button{font:inherit;font-size:12.5px;padding:4px 10px;background:var(--surface);border:0;border-left:1px solid var(--border);color:var(--text-2);cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--surface)}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--sp-4);align-items:start}
+.leftcol{display:grid;gap:var(--sp-4);min-width:0}
+.stepper{display:flex;gap:var(--sp-2);flex-wrap:wrap;font-size:13px}
+.stepper span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text-3)}
+.stepper span.d{color:var(--done-fg);background:var(--done-bg);border-color:var(--done-border)}
+.stepper span.c{color:var(--text);border:1.5px solid var(--primary);font-weight:600}
+.stepper .k{font-family:var(--font-mono);font-size:11.5px}
+.clone{background:#E9EBEE;overflow-x:auto}
+.legacy input[readonly]{background:#F4F4F4;border-color:#B5B5B5}
+.legacy .syn{font-size:10.5px;border:1px dashed #8C8C8C;padding:0 4px;margin-left:6px;color:#333}
+.legacy .hint{color:#555;font-size:11px}
+.sim{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-1)}
+.sim .q{font-size:14px;font-weight:600;color:var(--text);margin-bottom:var(--sp-2)}
+.sim-sec{padding:var(--sp-4) var(--sp-5)}
+.sim-sec + .sim-sec{border-top:1px solid var(--border)}
+.branch-opts{display:grid;gap:var(--sp-2)}
+.branch-opts label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3);cursor:pointer;font-size:15px}
+.branch-opts label:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
+.branch-opts input{accent-color:var(--primary);width:16px;height:16px;margin-top:4px}
+.branch-opts small{display:block;color:var(--text-3);font-size:13px}
+.actbar{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;justify-content:flex-end}
+.actbar .lead{margin-right:auto;font-size:13px;color:var(--text-3)}
+
+.panel{position:sticky;top:132px;max-height:calc(100vh - 220px);min-height:420px;box-shadow:var(--shadow-1);border-radius:var(--r-lg)}
+.panel .ph .x{display:none}
+.panel .pb{overflow:auto;align-content:start}
+.turn{display:grid;gap:var(--sp-3);padding-bottom:var(--sp-4);border-bottom:1px dashed var(--border)}
+.turn:last-child{border-bottom:0;padding-bottom:0}
+.turn .th{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;font-size:12.5px;color:var(--text-3)}
+.turn .th b{color:var(--text-2);font-size:13px}
+.turn .th .ds-badge{margin-left:auto}
+.myq{justify-self:end;max-width:88%;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) var(--r-sm) var(--r-lg);padding:var(--sp-2) var(--sp-3);font-size:15px}
+.myq small{display:block;font-size:11.5px;color:var(--text-3)}
+.panel .msg{font-size:15.5px;line-height:1.75}
+.panel .msg h5{font-size:12.5px}
+.cites{display:flex;gap:6px;flex-wrap:wrap}
+.resolved{font-size:12.5px;color:var(--text-3);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:6px 10px}
+.panel .pf{flex-direction:column;align-items:stretch}
+.panel .pf .row{display:flex;gap:var(--sp-2)}
+.panel .pf .ds-input{flex:1}
+.sugg{display:flex;gap:6px;flex-wrap:wrap}
+.sugg button{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer}
+.sugg button:hover{background:var(--surface-2)}
+.sugg button[aria-disabled="true"]{color:var(--text-3);cursor:not-allowed;border-style:dashed}
+.panel-toggle{display:none}
+.panel-scrim{display:none}
+
+/* 다이얼로그 (로그인·확인) — 드로어와 같은 스크림 */
+.dlg-scrim{position:fixed;inset:0;background:var(--scrim);z-index:70;display:none;align-items:center;justify-content:center;padding:var(--sp-4)}
+.dlg-scrim.open{display:flex}
+.dlg{width:min(460px,100%);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-3);max-height:calc(100vh - 32px);overflow:auto}
+.dlg header{padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.dlg header h2{margin:0;font-size:17px}
+.dlg header p{margin:4px 0 0;font-size:13.5px;color:var(--text-2)}
+.dlg .bd{padding:var(--sp-5);display:grid;gap:var(--sp-4)}
+.dlg footer{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--border);display:flex;gap:var(--sp-2);justify-content:flex-end;flex-wrap:wrap}
+.demo-note{font-size:12px;color:var(--text-3);border:1px dashed var(--border-strong);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3)}
+
+/* 화면 명세 */
+.spec-doc h2{font-size:20px;margin:var(--sp-10) 0 var(--sp-3)}
+.spec-doc h2:first-of-type{margin-top:var(--sp-6)}
+.spec-doc p{color:var(--text-2);max-width:820px}
+.spec-doc .tbl{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);margin-bottom:var(--sp-4)}
+.spec-doc table{width:100%;border-collapse:collapse;font-size:14px}
+.spec-doc th,.spec-doc td{padding:9px 13px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.spec-doc thead th{background:var(--surface-2);font-size:12.5px;color:var(--text-2);white-space:nowrap}
+.spec-doc tr:last-child td{border-bottom:0}
+.spec-doc td:first-child{white-space:nowrap;font-weight:600}
+.spec-doc .src{font-size:12.5px;color:var(--text-3)}
+.anatomy{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);padding:var(--sp-4);margin-bottom:var(--sp-4);font-size:13px}
+.anatomy .bx{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3);background:var(--surface-2)}
+.anatomy .bx.cl{border:2px dashed var(--clone-frame)}
+.anatomy .bx.gt{border-left:4px solid var(--block-strong);background:var(--block-bg)}
+.anatomy .bx b{display:block;font-size:12.5px}
+.anatomy .col{display:grid;gap:var(--sp-2);align-content:start}
+.anatomy .full{grid-column:1/-1}
+
+/* 반응형 — S4는 1280px 미만에서 패널을 오른쪽 드로어로 접고 클론 너비는 줄이지 않는다 */
+@media (max-width:1279px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .panel{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);max-height:none;min-height:0;z-index:62;border-radius:0;transform:translateX(100%);transition:transform .2s ease-out;box-shadow:var(--shadow-3)}
+  .panel.open{transform:none}
+  .panel .ph .x{display:inline-flex}
+  .panel-scrim{display:block;position:fixed;inset:0;background:var(--scrim);z-index:61;opacity:0;pointer-events:none;transition:opacity .18s}
+  .panel-scrim.open{opacity:1;pointer-events:auto}
+  .panel-toggle{display:inline-flex}
+}
+@media (max-width:1080px){
+  .grid-main,.hero{grid-template-columns:minmax(0,1fr)}
+  .feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .how{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .anatomy{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .topbar{padding:var(--sp-2) var(--sp-4);flex-wrap:wrap;gap:var(--sp-2)}
+  .brand small,.user-btn .nm small{display:none}
+  .gnav{order:5;width:100%}
+  .page{padding:var(--sp-5) var(--sp-4) var(--sp-12)}
+  .s4-head{padding:var(--sp-3) var(--sp-4);position:static}
+  .s4-body{padding:var(--sp-4) var(--sp-4) var(--sp-12)}
+  .hero{padding:var(--sp-5)}
+  .hero h1,.page-head h1{font-size:24px}
+  .feat-grid,.how,.tiles{grid-template-columns:minmax(0,1fr)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ds-gate dl{grid-template-columns:minmax(0,1fr)}
+  .clone{padding-top:0}
+  .clone .clabel{position:static;height:auto;padding:4px 10px;margin-bottom:8px;line-height:1.4}
+  .ds-rail li + li{margin-left:0}
+  .ds-rail li + li::before{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* =========================================================
+   5. UC5 화면 — 채점 결과 (S5-A) · 채점 관리 (S5-B)
+   ========================================================= */
+.res-head{display:grid;gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.res-head h1{font-size:28px;line-height:1.3;margin:0}
+.res-head .meta{display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;font-size:13.5px;color:var(--text-2)}
+.res-head .ver{font-family:var(--font-mono);font-size:12px;color:var(--text-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 6px}
+.back{font:inherit;font-size:13.5px;color:var(--primary);background:none;border:0;padding:0;cursor:pointer;justify-self:start}
+.back:hover{text-decoration:underline}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.summary > div{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4) var(--sp-5);box-shadow:var(--shadow-1)}
+.summary .lb{font-size:13px;font-weight:600;color:var(--text-2)}
+.summary .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3;margin-top:2px}
+.summary .v small{font-size:15px;font-weight:500;color:var(--text-3)}
+.summary .v.txt{font-size:18px;padding-top:6px}
+.summary .d{font-size:12.5px;color:var(--text-3);margin-top:2px}
+.notice-wait{border:1px solid var(--wait-border);background:var(--wait-bg);border-radius:var(--r-md);padding:var(--sp-4) var(--sp-5);margin-bottom:var(--sp-5);font-size:15px}
+.notice-wait b{color:var(--wait-fg)}
+.notice-wait .note{margin-top:var(--sp-2);font-size:14px;color:var(--text-2);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3)}
+.ds-table td.withheld{color:var(--wait-fg);font-weight:600}
+.ds-table tr.detail td{background:var(--surface-2);font-size:13.5px;color:var(--text-2)}
+.ds-table tr.detail .k{font-weight:600;color:var(--text-2);margin-right:6px}
+.tg{font:inherit;font-size:12.5px;color:var(--primary);background:none;border:0;cursor:pointer;padding:2px 4px;white-space:nowrap}
+.tg:hover{text-decoration:underline}
+.type{font-size:12px;font-weight:600;border:1px solid var(--border);border-radius:var(--r-sm);padding:1px 6px;color:var(--text-2);white-space:nowrap}
+.type.nar{border-style:dashed}
+.ev{font-size:12px;color:var(--text-3);white-space:nowrap}
+.bottom{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4) var(--sp-5);box-shadow:var(--shadow-1);margin-top:var(--sp-5)}
+.bottom .st{display:flex;align-items:center;gap:var(--sp-2);margin-right:auto;font-size:13px;color:var(--text-3)}
+.bottom .grp{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.bottom .sep{width:1px;align-self:stretch;background:var(--border)}
+.waiting.big{padding:var(--sp-6);font-size:15px;justify-content:center}
+.legend{display:grid;gap:var(--sp-2);font-size:13.5px;color:var(--text-2)}
+.legend div{display:flex;gap:var(--sp-3);align-items:baseline}
+.legend .ds-badge{flex:none;min-width:104px;justify-content:center}
+.field-err{font-size:13px;color:var(--block-fg)}
+.ds-textarea{font:inherit;font-size:15px;min-height:96px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text);width:100%;resize:vertical}
+.ds-textarea:focus{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+.ds-textarea[aria-invalid="true"]{border-color:var(--block-strong);border-width:2px}
+.radio-list{display:grid;gap:6px}
+.radio-list label{display:flex;gap:8px;align-items:center;font-size:14.5px;border:1px solid var(--border);border-radius:var(--r-md);padding:8px 10px;cursor:pointer}
+.radio-list label:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
+.radio-list input{accent-color:var(--primary)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:6px;padding:0}
+@media (max-width:760px){
+  .summary{grid-template-columns:minmax(0,1fr)}
+  .res-head h1{font-size:23px}
+  .bottom .sep{display:none}
+}
+</style>
+</head>
+<body>
+<a class="sr-only" href="#main">본문 바로가기</a>
+<header class="topbar">
+  <button class="brand" type="button" data-nav="dashboard" aria-label="대시보드로 이동">
+    <span class="mark" aria-hidden="true">사</span><b>디지털 사수</b><small>온보딩 시뮬레이터 (가칭)</small>
+  </button>
+  <nav class="gnav" aria-label="주 메뉴" id="gnav"></nav>
+  <div class="spacer"></div>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="화면 테마 전환">테마: 자동</button>
+  <div id="authSlot"></div>
+</header>
+
+<main id="main" tabindex="-1"></main>
+
+<!-- C3 근거 조문 드로어 -->
+<div class="drawer-scrim" id="drScrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drT" aria-hidden="true">
+  <header><h3 id="drT">근거 조문</h3><button class="ds-btn sm" type="button" data-act="drawer-close">닫기</button></header>
+  <div class="tabs" role="tablist" aria-label="근거 조문 보기">
+    <button type="button" role="tab" data-tab="body" aria-selected="true">조문 원문</button>
+    <button type="button" role="tab" data-tab="steps" aria-selected="false">연결 단계</button>
+    <button type="button" role="tab" data-tab="ver" aria-selected="false">판</button>
+  </div>
+  <div class="body" id="drBody" role="tabpanel"></div>
+  <footer><b>출처</b> · 사내 업무 규정집 및 직무별 SOP 데이터셋 · 조문 번호와 본문은 화면 설계용 예시입니다</footer>
+</aside>
+
+<div class="dlg-scrim" id="dlgScrim"><div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"></div></div>
+<div class="sr-only" aria-live="polite" id="liveP"></div>
+
+<script>
+(function(){
+'use strict';
+var root=document.documentElement;
+function $(s,c){return (c||document).querySelector(s);}
+function $$(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});}
+function now(){var d=new Date();return '10-17 '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+
+/* =========================================================
+   데이터 — 화면 설계용 예시 (개인정보는 마스킹 형태)
+   ========================================================= */
+var GATE={
+  G3:{name:'SSO 인증 실패',text:'사내 인증 시스템(SSO) 인증에 실패해 진입이 거부되었습니다'},
+  G6:{name:'미션 Rubric 미등록',text:'이 미션은 Rubric이 등록되지 않아 채점하지 않았습니다'},
+  G7:{name:'서술 항목 보조 평가 실패',text:'서술 항목은 평가 보류 상태이며 객관 항목 점수만 표시합니다'}
+};
+var CLAUSES={
+  c1:{doc:'급여규정',code:'§12-3',title:'중도 입사자의 급여',body:'월 중도에 입사한 자의 해당 월 급여는 월 급여액을 그 달의 역일수로 나눈 금액에 실제 재직 일수를 곱하여 산정한다. 재직 일수는 입사일을 포함하여 계산한다.',links:['급여-01 v2 · 미션 1 · 단계 1·2']},
+  c2:{doc:'급여규정',code:'§12-4',title:'일할 계산의 일수 기준',body:'일할 계산의 분모는 해당 월의 역일수(달력상 일수)로 한다. 월 30일 고정 기준은 적용하지 않는다.',links:['급여-01 v2 · 미션 1 · 단계 2']},
+  c3:{doc:'비과세 운영지침',code:'§7-1',title:'식대 비과세 한도',body:'근로자에게 지급하는 식대는 월 200,000원 이내의 금액에 한하여 비과세로 처리한다.',links:['급여-01 v2 · 미션 1 · 단계 3','급여-02 v1 · 미션 1 · 단계 1']},
+  c4:{doc:'4대보험 공제기준',code:'§4-1',title:'건강보험료 공제',body:'건강보험료는 보수월액에 고시된 보험료율을 곱한 금액의 근로자 부담분을 공제하며, 원 단위 미만은 절사한다.',links:['급여-02 v1 · 미션 1 · 단계 2']},
+  c5:{doc:'상여 지급규정',code:'§5-2',title:'상여 지급 대상',body:'정기 상여는 지급 기준일 현재 재직 중인 직원에게 지급한다. 기준일 이전 퇴직자는 지급 대상에서 제외한다.',links:['급여-04 v1 · 미션 1 · 단계 1·2']}
+};
+var TYPE={branch:'분기 선택',form:'입력 폼',narrative:'서술'};
+function L(no,task,type,max,status,ev,score,reason,clause,mine){return {no:no,task:task,type:type,max:max,status:status,ev:ev,score:score,reason:reason,clause:clause,mine:mine};}
+var USERS={trainee:{name:'이**',title:'사원',dept:'인사급여팀',account:'***@***.kr',role:'신입사원'},admin:{name:'정**',title:'책임',dept:'교육운영',account:'***@***.kr',role:'관리자',note:'관리자 신원 자료 없음 — 확인 필요'}};
+var gradings=[
+  {id:1,trainee:'이**',code:'급여-01',title:'일할 계산',ver:2,mission:1,submittedAt:'10-17 15:40',confirmedAt:null,rubric:true,appeal:null,end:null,
+    lines:[L(1,'일할 계산','branch',10,'scored','rule',10,null,'c1','B. 재직 일수 기준 일할 계산'),
+           L(2,'일할 계산','form',20,'scored','rule',15,'지급액 오입력 — 월 30일 기준으로 나눔','c2','근무일수 15 · 지급액 1,550,000'),
+           L(3,'비과세 적용','form',20,'scored','rule',20,null,'c3','비과세 200,000 · 과세 50,000')]},
+  {id:2,trainee:'이**',code:'급여-04',title:'상여 지급',ver:1,mission:1,submittedAt:'10-17 11:40',confirmedAt:null,rubric:true,appeal:null,end:null,
+    lines:[L(1,'상여 지급','branch',10,'scored','rule',10,null,'c5','기준일 재직자에게만 지급'),
+           L(2,'상여 지급','form',20,'scored','rule',13,'지급 대상 인원 오입력 — 기준일 이전 퇴직자 포함','c5','대상 인원 12명 · 지급 총액 18,000,000'),
+           L(3,'상여 지급','narrative',10,'withheld','llm',null,null,null,'7월 상여는 상반기 실적에 따른 정기 상여로, 기준일 재직자에게 지급합니다.')]},
+  {id:3,trainee:'이**',code:'급여-02',title:'비과세 적용',ver:1,mission:2,submittedAt:'10-16 14:31',confirmedAt:null,rubric:false,missing:[3],appeal:null,end:null,lines:[],
+    sub:[{no:1,task:'비과세 적용',type:'branch',mine:'한도 내 금액만 비과세'},{no:2,task:'비과세 적용',type:'form',mine:'비과세 200,000 · 과세 30,000'},{no:3,task:'비과세 적용',type:'narrative',mine:'초과분은 다음 달 급여에서 정산합니다.'}]},
+  {id:4,trainee:'이**',code:'급여-02',title:'비과세 적용',ver:1,mission:1,submittedAt:'10-15 10:02',confirmedAt:'10-15 10:10',rubric:true,appeal:{at:'10-15 10:08',step:2,note:'건강보험료를 공제기준의 요율대로 계산했는데 감점되었습니다. 원 단위 절사 기준을 확인해 주세요.'},end:'finish',
+    lines:[L(1,'비과세 적용','branch',10,'scored','rule',10,null,'c3','식대 한도를 먼저 확인'),
+           L(2,'4대보험 공제','form',20,'scored','rule',15,'건강보험료 공제액 오입력','c4','건강보험 113,440')]},
+  {id:5,trainee:'이**',code:'급여-01',title:'일할 계산',ver:2,mission:1,submittedAt:'10-14 16:20',confirmedAt:'10-14 16:25',rubric:true,appeal:null,end:'retry',
+    lines:[L(1,'일할 계산','branch',10,'scored','rule',0,'분기 오선택 — 월 급여 전액 지급','c1','A. 월 급여 전액 지급'),
+           L(2,'일할 계산','form',20,'scored','rule',10,'근무일수 오입력 — 입사일 제외','c1','근무일수 14 · 지급액 1,400,000'),
+           L(3,'비과세 적용','form',20,'scored','rule',20,null,'c3','비과세 200,000 · 과세 50,000')]},
+  {id:11,trainee:'김**',code:'급여-01',title:'일할 계산',ver:2,mission:3,submittedAt:'10-17 09:12',confirmedAt:null,rubric:false,missing:[2],appeal:null,end:null,lines:[],
+    sub:[{no:1,task:'일할 계산',type:'branch',mine:'퇴사월 일할 계산'},{no:2,task:'일할 계산',type:'form',mine:'근무일수 9 · 지급액 900,000'}]},
+  {id:12,trainee:'박**',code:'급여-04',title:'상여 지급',ver:1,mission:1,submittedAt:'10-16 17:05',confirmedAt:'10-16 17:20',rubric:true,appeal:{at:'10-16 17:15',step:2,note:'지급 기준일이 7월 1일이라고 배웠는데 판정은 6월 30일 기준으로 되어 있습니다.'},end:null,
+    lines:[L(1,'상여 지급','branch',10,'scored','rule',10,null,'c5','기준일 재직자에게만 지급'),L(2,'상여 지급','form',20,'scored','rule',14,'지급 대상 인원 오입력','c5','대상 인원 11명 · 지급 총액 16,500,000')]}
+];
+var seq=100;
+
+/* =========================================================
+   상태
+   ========================================================= */
+var S={auth:'anon',role:'trainee',view:'dashboard',gid:null,ssoMode:'ok',ssoRole:'trainee',ssoBusy:false,g3Req:false,filter:null,menu:false,open:{},rubricReq:{}};
+function me(){return USERS[S.role];}
+function G(id){return gradings.filter(function(x){return x.id===id;})[0];}
+/* v_grading_status.display_status (SD_03 D-10) */
+function status(g){
+  if(g.grading) return 'grading';
+  if(g.appeal) return 'appeal';
+  if(!g.rubric) return 'g6';
+  if(g.lines.some(function(l){return l.status==='withheld';})) return 'g7';
+  return 'normal';
+}
+function badge(st,small){
+  var h=small?' style="height:18px"':'';
+  return {normal:'<span class="ds-badge done"'+h+'>정상</span>',g6:'<span class="ds-badge block"'+h+'><span class="gid">G6</span> 미채점</span>',g7:'<span class="ds-badge wait"'+h+'><span class="gid">G7</span> 서술 평가 보류</span>',appeal:'<span class="ds-badge wait"'+h+'>이의 검토 대기</span>',grading:'<span class="ds-badge draft"'+h+'>채점 중</span>'}[st];
+}
+function totals(g){
+  var sc=g.lines.filter(function(l){return l.status==='scored';}),wh=g.lines.filter(function(l){return l.status==='withheld';});
+  return {got:sc.reduce(function(a,l){return a+l.score;},0),max:sc.reduce(function(a,l){return a+l.max;},0),wh:wh.reduce(function(a,l){return a+l.max;},0),whn:wh.length,nar:g.lines.filter(function(l){return l.type==='narrative';}).length};
+}
+
+/* 테마 */
+var modes=['auto','light','dark'],mlabel={auto:'자동',light:'라이트',dark:'다크'},mode='auto';
+try{mode=localStorage.getItem('uc05-theme')||'auto';}catch(e){}
+function applyTheme(){if(mode==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',mode);$('#themeBtn').textContent='테마: '+mlabel[mode];}
+$('#themeBtn').addEventListener('click',function(){mode=modes[(modes.indexOf(mode)+1)%3];try{localStorage.setItem('uc05-theme',mode);}catch(e){}applyTheme();});
+applyTheme();
+
+/* =========================================================
+   공통 조각 — C1 · C2 · C3 · C4 · C5
+   ========================================================= */
+function rail(opt){
+  /* opt: {g3, stage:'home'|'grading'|'result'|'ended', readonly} */
+  opt=opt||{};
+  var auth=S.auth==='ok', st=opt.stage||'home';
+  var items=[
+    {n:1,t:'인증',st:opt.g3?'blocked':auth?'done':'current',g:'G3'},
+    {n:2,t:'실습',st:!auth?'todo':st==='home'?'current':'done'},
+    {n:3,t:'채점',st:st==='grading'||st==='result'?'current':st==='ended'?'done':'todo'},
+    {n:4,t:'종료',st:st==='ended'?'done':'todo'}];
+  var lbl={done:'완료',current:'현재',todo:'예정'};
+  return '<ol class="ds-rail'+(opt.readonly?' readonly':'')+'" aria-label="진행 단계 — 신입사원'+(opt.readonly?' (읽기 전용)':'')+'">'+items.map(function(i){
+    var s=i.st==='blocked'?'차단 '+i.g:lbl[i.st];
+    return '<li data-state="'+i.st+'"'+(i.st==='current'||i.st==='blocked'?' aria-current="step"':'')+(i.st==='blocked'?' data-act="focus-gate" tabindex="0" role="button"':'')+'><span class="n">'+i.n+'</span>'+i.t+' <span class="st">'+s+'</span></li>';
+  }).join('')+'</ol>';
+}
+function gateBlock(o){
+  var vl={A:'A 자기 해제',B:'B 요청형',AB:'A + B',D:'D 벽'}[o.variant];
+  return '<div class="ds-gate'+(o.variant==='D'?' wall':'')+'" role="alert" tabindex="-1" id="'+o.id+'">'+
+    '<div class="hd"><span class="gid">'+o.g+'</span><span class="ttl">'+GATE[o.g].name+'</span><span class="var">'+vl+'</span></div>'+
+    '<dl><dt>사유</dt><dd>'+GATE[o.g].text+'</dd><dt>해제 주체</dt><dd>'+o.owner+(o.me?'<span class="me">현재 사용자</span>':'')+'</dd>'+
+    '<dt>다음 행동</dt><dd><div class="ds-btnbar">'+o.actions+'</div></dd></dl></div>';
+}
+function c4(label,g,id,cls){
+  return '<span class="ds-c4"><button class="ds-btn '+(cls||'')+'" type="button" aria-disabled="true" aria-describedby="'+id+'" title="'+GATE[g].text+'" data-act="focus-gate">'+label+'</button><span class="why" id="'+id+'"><span class="gid">'+g+'</span>'+GATE[g].text+'</span></span>';
+}
+function quietDisabled(label,why,id,cls){
+  return '<span class="ds-c4"><button class="ds-btn '+(cls||'')+'" type="button" aria-disabled="true" aria-describedby="'+id+'" title="'+esc(why)+'">'+label+'</button><span class="ds-help" id="'+id+'">'+esc(why)+'</span></span>';
+}
+function chip(id){var c=CLAUSES[id];return '<button class="ds-cite" type="button" data-act="clause" data-id="'+id+'">'+c.doc+' <span class="sec">'+c.code+'</span></button>';}
+
+/* =========================================================
+   상단 바 — 우측 상단 로그인
+   ========================================================= */
+function renderTop(){
+  var auth=S.auth==='ok', adm=S.role==='admin';
+  var items=[['dashboard',auth&&adm?'채점 예외':'대시보드'],['result',auth&&adm?'채점 관리':'채점 결과'],['spec','화면 명세']];
+  $('#gnav').innerHTML=items.map(function(it){
+    var cur=S.view===it[0], locked=it[0]==='result'&&(!auth||!S.gid);
+    var why=!auth?'SSO 로그인 후 이용할 수 있습니다':'목록에서 결과를 열면 볼 수 있습니다';
+    return '<button type="button" data-nav="'+it[0]+'"'+(cur?' aria-current="page"':'')+(locked?' aria-disabled="true" title="'+why+'"':'')+'>'+it[1]+'</button>';
+  }).join('');
+  if(!auth){$('#authSlot').innerHTML='<button class="ds-btn primary" type="button" data-act="login">로그인</button>';return;}
+  var u=me();
+  $('#authSlot').innerHTML='<button class="user-btn" type="button" data-act="usermenu" aria-haspopup="menu" aria-expanded="'+S.menu+'" aria-controls="userMenu"><span class="av" aria-hidden="true">'+u.name.charAt(0)+'</span><span class="nm">'+esc(u.name)+' '+u.title+'<small>'+u.role+'</small></span></button>'+
+    '<div class="menu'+(S.menu?' open':'')+'" id="userMenu" role="menu" aria-label="사용자 메뉴"><div class="who"><b>'+esc(u.name)+' '+u.title+'</b>'+u.dept+' · '+u.role+(u.note?'<br><span class="muted">'+u.note+'</span>':'')+'<br><span class="mono">'+u.account+'</span> · SSO 세션</div>'+
+    '<button type="button" role="menuitem" data-nav="dashboard">내 대시보드</button><button type="button" role="menuitem" data-nav="spec">화면 명세</button><button type="button" role="menuitem" data-act="logout">로그아웃</button></div>';
+}
+
+/* =========================================================
+   대시보드 — 비로그인 (주요 기능)
+   ========================================================= */
+var FEATURES=[
+  {uc:'UC1',scr:'S2',t:'직무별 분기형 시나리오 설계',d:'빈출 핵심 업무 3~5가지를 골라 분기형 시나리오 트리, SOP 조문 연결, 모범 답안, Rubric을 저작하고 게시합니다.',role:'현업 부서장 및 실무 전문가'},
+  {uc:'UC2',scr:'S1',t:'민감 데이터 마스킹·탑재',d:'업무 이력·에러 로그를 마스킹하거나 합성 데이터로 바꾼 뒤, 잔존 점검과 보안성 검토를 거쳐 탑재합니다.',role:'IT / 전산 시스템 관리 부서'},
+  {uc:'UC3',scr:'S4',t:'클론 샌드박스 모의 실습',d:'실제 업무 프로그램과 같은 화면과 검증 규칙으로 실습합니다. 실제 업무에는 영향이 없고 횟수 제한 없이 반복합니다.',role:'신입사원'},
+  {uc:'UC4',scr:'S4',t:'디지털 사수 교정 피드백',d:'단계를 제출하면 디지털 사수가 사규(SOP) 조문을 근거로 무엇이 틀렸는지, 다음에 무엇을 할지 알려 줍니다.',role:'신입사원'},
+  {uc:'UC5',scr:'S5',t:'미션 채점 결과 확인',d:'현업 전문가의 Rubric으로 채점한 결과를 단계별 감점 사유·근거 조문과 함께 확인하고, 판정이 틀렸으면 신고합니다.',role:'신입사원 · 관리자',scope:true},
+  {uc:'UC6',scr:'S3·S6',t:'교육 성과 관리·수료 처리',d:'게시된 시나리오로 과정을 편성·배정하고, 실습 이력을 집계해 수료를 판정하고 수료증을 발급합니다.',role:'인사팀(HR) 및 교육 담당자'}
+];
+function featuresCard(){
+  return '<section class="card" style="margin-bottom:var(--sp-6)" aria-labelledby="featT"><div class="card-h"><h2 id="featT">주요 기능</h2><span class="sub">로그인하면 내 역할에 맞는 기능만 열립니다 (U8)</span></div><div class="card-b"><div class="feat-grid">'+FEATURES.map(function(f){
+    return '<article class="card feat'+(f.scope?' scope':'')+'"><div class="top"><span class="uc">'+f.uc+'</span>'+(f.scope?'<span class="ds-badge done">이 화면 설계 범위</span>':'')+'<span class="scr">'+f.scr+'</span></div><h3>'+f.t+'</h3><p>'+f.d+'</p><div class="role">사용자 · '+f.role+'</div>'+
+      '<div class="ft"><span class="why">SSO 로그인 필요</span><button class="ds-btn sm'+(f.scope?' primary':'')+'" type="button" data-act="login">로그인 후 열기</button></div></article>';
+  }).join('')+'</div></div></section>';
+}
+function howCard(){
+  return '<section class="card" style="margin-bottom:var(--sp-6)" aria-labelledby="howT"><div class="card-h"><h2 id="howT">채점은 이렇게 진행됩니다</h2><span class="sub">UC5 기본흐름 1~5</span></div><div class="card-b"><ol class="how">'+
+    '<li><span class="n">1 · 제출</span><b>미션을 최종 제출합니다</b><span>분기 선택 기록과 입력 폼 값을 모으고, 현업 전문가가 등록한 Rubric을 불러옵니다 (BR-OB-06).</span></li>'+
+    '<li><span class="n">2 · 객관 채점</span><b>분기·입력 폼은 규칙으로</b><span>Rubric과 모범 답안으로 채점합니다. 서술만으로 평가하지 않습니다 (BR-OB-02).</span></li>'+
+    '<li><span class="n">3 · 서술 보조 평가</span><b>서술은 AI가 보조합니다</b><span>평가에 실패하면 서술 항목은 평가 보류로 두고 객관 점수만 보여 드립니다 (G7).</span></li>'+
+    '<li><span class="n">4 · 확인</span><b>근거와 함께 확인합니다</b><span>단계별 점수·감점 사유·근거 조문을 확인하고, 판정이 틀렸으면 신고합니다.</span></li>'+
+    '</ol></div></section>';
+}
+function flowCard(){
+  return '<section class="card" aria-labelledby="flowT"><div class="card-h"><h2 id="flowT">업무 흐름</h2><span class="sub">P0·P1 준비를 거쳐 신입사원 한 명의 P2→P3→P4 흐름으로 이어집니다</span></div><div class="card-b"><div class="flow">'+
+    '<div class="par"><div class="p"><span class="id">P0</span><b>데이터 비식별 탑재</b><span>IT · UC2</span></div><div class="p"><span class="id">P1</span><b>시나리오 저작·게시</b><span>현업 전문가 · UC1</span></div></div><span class="ar" aria-hidden="true">→</span>'+
+    '<div class="p"><span class="id">P2</span><b>과정 편성·배정</b><span>HR · UC6</span></div><span class="ar" aria-hidden="true">→</span><div class="p on"><span class="id">P3</span><b>실습·피드백·채점</b><span>신입사원 · UC3~5 (반복)</span></div><span class="ar" aria-hidden="true">→</span>'+
+    '<div class="p"><span class="id">P4</span><b>성과 집계·수료</b><span>HR · UC6</span></div></div></div></section>';
+}
+function renderAnon(){
+  var h='<div class="page">';
+  if(S.auth==='fail'){
+    h+='<div class="page-head"><div><div class="eyebrow">S0 · 진입</div><h1>로그인하지 못했습니다</h1><p>사내 인증 시스템(SSO)이 인증을 거부했습니다. 다시 인증하거나, 계정·권한 문제라면 IT 부서에 확인을 요청하세요.</p></div></div>'+
+      '<div class="rail-host" style="margin-bottom:var(--sp-5)"><span class="role">신입사원</span>'+rail({g3:true})+'</div>'+
+      '<div class="grid-main" style="margin-bottom:var(--sp-6)"><div class="stack">'+
+      '<section class="card" aria-labelledby="lgT"><div class="card-h"><h2 id="lgT">로그인 — 사내 인증 시스템(SSO)</h2></div><div class="card-b login-card"><div class="acct"><span class="muted">계정</span><span class="mono">***@***.kr</span></div></div></section>'+
+      gateBlock({g:'G3',id:'gateG3',variant:'AB',owner:'신입사원 재인증 · 계정 권한 문제는 IT / 전산 시스템 관리 부서',me:true,
+        actions:'<button class="ds-btn primary" type="button" data-act="login">다시 인증</button>'+(S.g3Req?'<span class="sent">요청 발송됨 — 수신: IT / 전산 시스템 관리 부서</span>':'<button class="ds-btn" type="button" data-act="g3-request">접근 권한 확인 요청 보내기</button>')})+
+      '</div><section class="card" aria-labelledby="tkT"><div class="card-h"><h2 id="tkT">내 작업 목록</h2></div><div class="tbl-wrap"><table class="ds-table"><thead><tr><th>구분</th><th>항목</th><th>상태</th></tr></thead><tbody>'+
+      '<tr><td>채점 결과</td><td>확인할 결과</td><td><span class="ds-badge block">진입 불가</span></td></tr><tr><td>실습</td><td>배정된 실습</td><td><span class="ds-badge block">진입 불가</span></td></tr>'+
+      '</tbody></table></div><div class="card-b">'+c4('채점 결과 열기','G3','whyOpen','primary')+'</div></section></div>';
+  } else {
+    h+='<section class="hero" aria-labelledby="heroT"><div><div class="eyebrow">전임자 없이도, 첫날부터 실무처럼</div>'+
+      '<h1 id="heroT">현업 전문가의 채점 기준으로, 감점 사유와 근거 조문까지 확인합니다</h1>'+
+      '<p>미션을 제출하면 현업 전문가가 만든 Rubric으로 채점합니다. 단계마다 몇 점인지, 왜 감점되었는지, 어떤 사규 조문이 근거인지 보여 드리고, 판정이 틀렸다고 생각하면 신고할 수 있습니다.</p>'+
+      '<div class="ds-btnbar" style="margin-top:var(--sp-5)"><button class="ds-btn primary lg" type="button" data-act="login">사내 SSO로 로그인</button><span class="muted" style="font-size:13px">별도 회원가입·비밀번호가 없습니다</span></div></div>'+
+      '<div class="promise" aria-label="채점 원칙">'+
+        '<div><span class="k">BR</span><p style="margin:0"><b>현업 전문가의 Rubric으로 채점</b><span>분기 선택과 입력 폼은 규칙으로, 서술만 AI가 보조합니다.</span></p></div>'+
+        '<div><span class="k">U7</span><p style="margin:0"><b>상태를 숨기지 않습니다</b><span>미채점·평가 보류·이의 검토 대기를 정상 점수와 구분해 보여 드립니다.</span></p></div>'+
+        '<div><span class="k">A1</span><p style="margin:0"><b>판정이 틀렸다면 신고</b><span>신고하면 검토 대기로 표시되고 확정 점수로 쓰이지 않습니다.</span></p></div>'+
+      '</div></section>';
+  }
+  return h+featuresCard()+howCard()+flowCard()+'</div>';
+}
+
+/* =========================================================
+   S0 — 신입사원: 내 채점 결과
+   ========================================================= */
+function mine(){return gradings.filter(function(x){return x.trainee===USERS.trainee.name;});}
+function needsConfirm(x){var st=status(x);return !x.confirmedAt&&!x.end&&st!=='g6'&&st!=='grading';}
+function tile(k,lb,b,v,d){return '<button class="tile" type="button" data-act="filter" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'"><span class="lb">'+b+lb+'</span><div class="v">'+v+'<small>건</small></div><div class="d">'+d+'</div></button>';}
+function renderTraineeHome(){
+  var list=mine().slice().sort(function(a,b){return a.submittedAt<b.submittedAt?1:-1;}), pend=list.filter(needsConfirm);
+  var cnt={normal:0,g7:0,g6:0,appeal:0}; list.forEach(function(x){var s=status(x);if(cnt[s]!=null)cnt[s]++;});
+  var shown=list.filter(function(x){return !S.filter||status(x)===S.filter;});
+  var h='<div class="page"><div class="page-head"><div><div class="eyebrow">S0 · 작업 목록 — 신입사원</div><h1>'+esc(me().name)+' 님의 채점 결과</h1><p>미션을 제출하면 현업 전문가의 Rubric으로 채점됩니다. 결과를 확인해야 실습을 종료하거나 다시 할 수 있습니다.</p></div>'+
+    '<div class="rail-host"><span class="role">진행</span>'+rail({stage:pend.length?'result':'home'})+'</div></div>';
+  if(pend.length) h+='<div class="resume"><div class="tx"><div class="eyebrow">확인하지 않은 결과 '+pend.length+'건</div><b>'+pend[0].code+' '+pend[0].title+' · 미션 '+pend[0].mission+'</b><span>제출 '+pend[0].submittedAt+(pend.length>1?' · 외 '+(pend.length-1)+'건':'')+' — 단계별 점수와 감점 사유를 확인하세요.</span></div><button class="ds-btn primary lg" type="button" data-act="open" data-id="'+pend[0].id+'">결과 확인하기</button></div>';
+  h+='<div class="tiles" role="group" aria-label="채점 상태 요약 — 누르면 목록을 거릅니다">'+
+    tile('normal','정상','',cnt.normal,'모든 항목 채점 완료')+
+    tile('g7','서술 평가 보류','<span class="ds-badge wait" style="height:18px"><span class="gid">G7</span></span> ',cnt.g7,'객관 항목 점수만 표시')+
+    tile('g6','미채점','<span class="ds-badge block" style="height:18px"><span class="gid">G6</span></span> ',cnt.g6,'Rubric 미등록 · 관리자에게 표시됨')+
+    tile('appeal','이의 검토 대기','',cnt.appeal,'확정 점수로 쓰이지 않음')+'</div>';
+  h+='<div class="grid-main"><div class="stack"><section class="card" aria-labelledby="lT"><div class="card-h"><h2 id="lT">채점 결과</h2><span class="sub">'+(S.filter?'필터 적용 중 · ':'')+'최근 제출 순 · 본인 결과만</span>'+(S.filter?'<button class="ds-btn sm quiet act" type="button" data-act="filter" data-f="'+S.filter+'">필터 해제</button>':'<button class="ds-btn sm act" type="button" data-act="demo-submit">시연: 미션 최종 제출 직후</button>')+'</div><div class="tbl-wrap"><table class="ds-table"><thead><tr><th>제출</th><th>시나리오 (판)</th><th>미션</th><th>상태</th><th class="num">객관 항목 점수</th><th>확인</th><th></th></tr></thead><tbody>'+
+    (shown.length?shown.map(function(x){var st=status(x),t=totals(x);
+      var conf=x.end?'<span class="muted" style="font-size:12.5px">'+(x.end==='retry'?'재실습함':'종료함')+'</span>':x.confirmedAt?'<span class="muted" style="font-size:12.5px">확인함</span>':st==='g6'?'<span class="muted" style="font-size:12.5px">확인 대상 아님</span>':st==='grading'?'<span class="muted" style="font-size:12.5px">채점 중</span>':'<span class="ds-badge wait">확인 대기</span>';
+      return '<tr><td class="mono" style="font-size:12.5px;white-space:nowrap">'+x.submittedAt+'</td><td>'+x.code+' '+esc(x.title)+' <span class="mono muted">v'+x.ver+'</span></td><td>미션 '+x.mission+'</td><td>'+badge(st)+'</td><td class="num">'+(st==='g6'?'<span class="muted">채점 안 함</span>':st==='grading'?'<span class="muted">채점 중</span>':t.got+' / '+t.max+(t.whn?' <span class="muted">· 보류 '+t.wh+'</span>':''))+'</td><td>'+conf+'</td><td style="text-align:right"><button class="ds-btn sm '+(needsConfirm(x)?'primary':'quiet')+'" type="button" data-act="open" data-id="'+x.id+'">'+(needsConfirm(x)?'확인하기':'보기')+'</button></td></tr>';
+    }).join(''):'<tr><td colspan="7"><div class="empty">조건에 맞는 결과가 없습니다.</div></td></tr>')+
+    '</tbody></table></div></section></div>'+
+    '<div class="stack"><section class="card" aria-labelledby="lgdT"><div class="card-h"><h2 id="lgdT">상태 배지 읽는 법</h2></div><div class="card-b legend">'+
+      '<div>'+badge('normal')+'<span>모든 단계가 Rubric으로 채점되었습니다.</span></div>'+
+      '<div>'+badge('g7')+'<span>서술 항목을 평가하지 못했습니다. 객관 항목 점수만 보여 드리고, 서술 배점은 합산하지 않습니다.</span></div>'+
+      '<div>'+badge('g6')+'<span>Rubric이 없어 채점하지 않았습니다. 관리자에게 표시되며 따로 요청할 필요는 없습니다.</span></div>'+
+      '<div>'+badge('appeal')+'<span>판정 오류를 신고했습니다. 검토가 끝날 때까지 확정 점수가 아닙니다.</span></div></div></section>'+
+    '<section class="card" aria-labelledby="tpT"><div class="card-h"><h2 id="tpT">다시 실습하기</h2></div><div class="card-b" style="font-size:14px;color:var(--text-2)">결과를 확인한 뒤 같은 시나리오를 <b>횟수 제한 없이</b> 다시 실습할 수 있습니다 (BR-OB-07). 감점된 단계의 근거 조문을 먼저 읽어 보세요.</div></section></div></div></div>';
+  return h;
+}
+
+/* =========================================================
+   S0 — 관리자: 채점 예외 (S5-B 진입)
+   ========================================================= */
+function exceptions(){return gradings.filter(function(x){var s=status(x);return s==='g6'||s==='appeal';}).sort(function(a,b){return a.submittedAt<b.submittedAt?1:-1;});}
+function renderAdminHome(){
+  var list=exceptions(), cnt={g6:0,appeal:0}; list.forEach(function(x){cnt[status(x)]++;});
+  var shown=list.filter(function(x){return !S.filter||status(x)===S.filter;});
+  return '<div class="page"><div class="page-head"><div><div class="eyebrow">S0 · 작업 목록 — 관리자</div><h1>채점 예외</h1><p>Rubric이 없어 채점하지 못한 미션(G6)과 신입사원이 판정 오류를 신고한 건입니다. 정상 채점 결과는 이 목록에 나오지 않습니다. 관리자 신원은 아직 정해지지 않았습니다(자료 없음 — 확인 필요).</p></div></div>'+
+    '<div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="group" aria-label="예외 요약 — 누르면 목록을 거릅니다">'+
+      tile('g6','미채점','<span class="ds-badge block" style="height:18px"><span class="gid">G6</span></span> ',cnt.g6,'Rubric 등록 요청 대상')+
+      tile('appeal','이의 검토 대기','',cnt.appeal,'처리 주체 자료 없음 — 확인 필요')+'</div>'+
+    '<section class="card" aria-labelledby="exT"><div class="card-h"><h2 id="exT">미채점 미션 · 이의 검토 대기</h2><span class="sub">S5-B 예외 목록</span>'+(S.filter?'<button class="ds-btn sm quiet act" type="button" data-act="filter" data-f="'+S.filter+'">필터 해제</button>':'')+'</div><div class="tbl-wrap"><table class="ds-table"><thead><tr><th>신입사원</th><th>시나리오 (판)</th><th>미션</th><th>상태</th><th>제출</th><th>요청</th><th></th></tr></thead><tbody>'+
+    (shown.length?shown.map(function(x){var st=status(x);return '<tr><td>'+x.trainee+'</td><td>'+x.code+' '+esc(x.title)+' <span class="mono muted">v'+x.ver+'</span></td><td>미션 '+x.mission+'</td><td>'+badge(st)+'</td><td class="mono" style="font-size:12.5px">'+x.submittedAt+'</td><td>'+(st==='g6'?(S.rubricReq[x.id]?'<span class="ds-badge wait">요청 발송됨</span>':'<span class="muted" style="font-size:12.5px">보내지 않음</span>'):'<span class="muted" style="font-size:12.5px">해당 없음</span>')+'</td><td style="text-align:right"><button class="ds-btn sm primary" type="button" data-act="open" data-id="'+x.id+'">열기</button></td></tr>';}).join(''):'<tr><td colspan="7"><div class="empty">조건에 맞는 예외가 없습니다.</div></td></tr>')+
+    '</tbody></table></div></section></div>';
+}
+
+/* =========================================================
+   S5-A 채점 결과 (신입사원) · S5-B 채점 관리 (관리자)
+   ========================================================= */
+function linesTable(x){
+  return '<section class="card" aria-labelledby="lnT"><div class="card-h"><h2 id="lnT">단계별 결과</h2><span class="sub">평가: 규칙 = Rubric·모범 답안 대조 · AI 보조 = 서술 항목 LLM 보조 평가</span></div><div class="tbl-wrap"><table class="ds-table"><thead><tr><th>단계</th><th>업무</th><th>유형</th><th>평가</th><th class="num">점수</th><th>감점 사유</th><th>근거 조문</th><th></th></tr></thead><tbody>'+
+    x.lines.map(function(l){
+      var k=x.id+'-'+l.no, op=!!S.open[k], wh=l.status==='withheld';
+      var row='<tr><td>'+l.no+'</td><td>'+esc(l.task)+'</td><td><span class="type'+(l.type==='narrative'?' nar':'')+'">'+TYPE[l.type]+'</span></td><td class="ev">'+(l.ev==='llm'?'AI 보조':'규칙')+'</td>'+
+        (wh?'<td class="num withheld">평가 보류</td><td class="withheld">평가 보류</td><td class="withheld">평가 보류</td>':
+          '<td class="num">'+l.score+' / '+l.max+'</td><td'+(l.reason?' class="reason"':'')+'>'+(l.reason?esc(l.reason):'<span class="muted">감점 없음</span>')+'</td><td>'+(l.clause?chip(l.clause):'')+'</td>')+
+        '<td style="text-align:right">'+(wh?'':'<button class="tg" type="button" data-act="toggle" data-k="'+k+'" aria-expanded="'+op+'" aria-controls="dt-'+k+'">'+(op?'내 제출 접기':'내 제출 보기')+'</button>')+'</td></tr>';
+      if(op&&!wh) row+='<tr class="detail" id="dt-'+k+'"><td></td><td colspan="7"><span class="k">내 제출</span>'+esc(l.mine)+'</td></tr>';
+      return row;
+    }).join('')+'</tbody></table></div></section>';
+}
+function submittedTable(x){
+  return '<section class="card" aria-labelledby="sbT"><div class="card-h"><h2 id="sbT">제출 내역</h2><span class="sub">채점하지 않았으므로 점수가 없습니다</span></div><div class="tbl-wrap"><table class="ds-table"><thead><tr><th>단계</th><th>업무</th><th>유형</th><th>제출</th><th>Rubric</th></tr></thead><tbody>'+
+    (x.sub||[]).map(function(s){var miss=(x.missing||[]).indexOf(s.no)>=0;return '<tr'+(miss?' class="hl"':'')+'><td>'+s.no+'</td><td>'+esc(s.task)+'</td><td><span class="type'+(s.type==='narrative'?' nar':'')+'">'+TYPE[s.type]+'</span></td><td>'+esc(s.mine)+'</td><td>'+(miss?'<b style="color:var(--block-fg)">미등록</b>':'등록')+'</td></tr>';}).join('')+
+    '</tbody></table></div></section>';
+}
+function summary(x){
+  var t=totals(x);
+  return '<div class="summary"><div><div class="lb">객관 항목 점수</div><div class="v">'+t.got+'<small> / '+t.max+'</small></div><div class="d">분기 선택·입력 폼 '+(x.lines.length-t.nar)+'개 단계 합계</div></div>'+
+    '<div><div class="lb">서술 항목</div><div class="v txt">'+(t.nar===0?'없음':t.whn?'평가 보류':'평가 완료')+'</div><div class="d">'+(t.whn?'배점 '+t.wh+'점은 합산하지 않았습니다':t.nar?'AI 보조 평가 결과 포함':'이 미션에는 서술 항목이 없습니다')+'</div></div>'+
+    '<div><div class="lb">채점 기준</div><div class="v txt">현업 전문가 Rubric</div><div class="d">판 <span class="mono">v'+x.ver+'</span>에 고정된 기준 (BR-OB-06)</div></div></div>';
+}
+function appealNotice(x){
+  var a=x.appeal; if(!a)return '';
+  return '<div class="notice-wait" role="status"><b>이의 검토 대기</b> — '+a.at+'에 단계 '+a.step+' 판정 오류를 신고했습니다. 검토가 끝날 때까지 이 점수는 확정 점수로 쓰이지 않습니다. 처리 주체: 자료 없음 — 확인 필요<div class="note">'+esc(a.note)+'</div></div>';
+}
+function renderResult(){
+  var x=G(S.gid); if(!x) return S.role==='admin'?renderAdminHome():renderTraineeHome();
+  var adm=S.role==='admin', st=status(x);
+  var stage=st==='grading'?'grading':x.end?'ended':'result';
+  var h='<div class="page'+(adm?'':' narrow')+'" style="'+(adm?'':'max-width:1000px')+'"><div class="res-head"><button class="back" type="button" data-nav="dashboard">← '+(adm?'채점 예외 목록':'내 채점 결과')+'</button>'+
+    '<div class="eyebrow" style="margin:0">'+(adm?'S5-B · 채점 관리 — 관리자 뷰 · 신입사원 '+x.trainee:'S5-A · 채점 결과 — 신입사원')+'</div>'+
+    '<h1>'+x.code+' '+esc(x.title)+' · 미션 '+x.mission+'</h1>'+
+    '<div class="meta">'+badge(st)+'<span>판 <span class="ver">v'+x.ver+'</span></span><span>제출 <span class="mono">'+x.submittedAt+'</span></span>'+(x.confirmedAt?'<span>확인 <span class="mono">'+x.confirmedAt+'</span></span>':'')+'</div>'+
+    '<div class="rail-host"><span class="role">'+(adm?'신입사원 (읽기 전용)':'진행')+'</span>'+rail({stage:adm?'result':stage,readonly:adm})+'</div></div>';
+
+  if(st==='grading'){
+    return h+'<section class="card"><div class="card-b"><div class="waiting big" role="status"><span class="pulse" aria-hidden="true"></span><span>채점하고 있습니다. 분기 선택·입력 폼을 Rubric으로 채점하고, 서술 항목은 보조 평가를 받습니다.</span></div></div></section></div>';
+  }
+  if(adm) return h+renderAdminBody(x,st)+'</div>';
+
+  if(st==='g6'){
+    h+=submittedTable(x)+'<div style="margin-top:var(--sp-4)">'+gateBlock({g:'G6',id:'gateG6',variant:'B',owner:'현업 부서장 및 실무 전문가 — Rubric 등록·게시',me:false,actions:'<span class="sent">관리자에게 표시됨 — 신입사원이 보낼 요청은 없습니다</span>'})+'</div>';
+  } else {
+    h+=appealNotice(x)+summary(x)+linesTable(x);
+    if(st==='g7'||(x.appeal&&x.lines.some(function(l){return l.status==='withheld';}))){
+      h+='<div style="margin-top:var(--sp-4)">'+gateBlock({g:'G7',id:'gateG7',variant:'D',owner:'자료 없음 — 확인 필요',me:false,actions:c4('재평가 요청 보내기','G7','whyRe','sm')})+'</div>'+
+        '<div style="margin-top:var(--sp-3)">'+c4('서술 항목 상세 보기','G7','whyNar')+'</div>';
+    }
+  }
+  /* 하단 행동 — 상태 배지 왼쪽, 주 버튼 맨 오른쪽 */
+  var left='<span class="st">상태 '+badge(st)+'</span>', a='', b='';
+  if(st==='g6'){
+    a=c4('판정 오류 신고','G6','whyAp')+c4('결과 확인 완료','G6','whyCf');
+    b=x.end?endNote(x):'<button class="ds-btn" type="button" data-act="retry">재실습</button><button class="ds-btn primary" type="button" data-act="finish">실습 종료</button>';
+  } else if(!x.confirmedAt){
+    a=(x.appeal?quietDisabled('판정 오류 신고','같은 결과에는 한 번만 신고할 수 있습니다','whyAp'):'<button class="ds-btn" type="button" data-act="appeal">판정 오류 신고</button>')+'<button class="ds-btn primary" type="button" data-act="confirm">결과 확인 완료</button>';
+    b=quietDisabled('재실습','결과 확인을 마치면 선택할 수 있습니다','whyRt')+quietDisabled('실습 종료','결과 확인을 마치면 선택할 수 있습니다','whyEn');
+  } else {
+    a='<span class="muted" style="font-size:13px">결과 확인 완료 · '+x.confirmedAt+'</span>';
+    b=x.end?endNote(x):'<button class="ds-btn" type="button" data-act="retry">재실습</button><button class="ds-btn primary" type="button" data-act="finish">실습 종료</button>';
+  }
+  h+='<div class="bottom">'+left+'<div class="grp">'+a+'</div><span class="sep" aria-hidden="true"></span><div class="grp">'+b+'</div></div>';
+  h+='<p class="ds-help" style="margin-top:var(--sp-3)">재실습 남은 횟수는 없습니다 — 횟수 제한 없이 반복합니다 (BR-OB-07).</p>';
+  return h+'</div>';
+}
+function endNote(x){return '<span class="muted" style="font-size:13px">'+(x.end==='retry'?'재실습을 시작했습니다':'실습을 종료했습니다')+'</span><button class="ds-btn" type="button" data-act="retry">다시 실습</button>';}
+function renderAdminBody(x,st){
+  var h='';
+  if(st==='g6'){
+    h+='<div class="notice-wait" style="background:var(--surface);border-color:var(--border)"><b style="color:var(--text)">Rubric 미등록 단계</b> — 단계 '+(x.missing||[]).join(', ')+'. 미션 안에 Rubric이 없는 단계가 하나라도 있으면 미션 전체를 채점하지 않습니다 (부분 채점 없음).</div>'+submittedTable(x)+
+      '<div style="margin-top:var(--sp-4)">'+gateBlock({g:'G6',id:'gateG6',variant:'B',owner:'현업 부서장 및 실무 전문가 — Rubric 등록·게시',me:false,
+        actions:S.rubricReq[x.id]?'<span class="sent">요청 발송됨 — 수신: 현업 부서장 및 실무 전문가 ('+S.rubricReq[x.id]+')</span>':'<button class="ds-btn" type="button" data-act="rubric-req" data-id="'+x.id+'">Rubric 등록 요청 보내기</button>'})+'</div>';
+    h+='<div class="bottom"><span class="st">상태 '+badge(st)+'</span><div class="grp">'+c4('재채점 실행','G6','whyRg')+quietDisabled('이의 처리','처리할 이의가 없습니다','whyAh')+'</div></div>';
+  } else {
+    var a=x.appeal;
+    h+='<section class="card" style="margin-bottom:var(--sp-5)" aria-labelledby="apT"><div class="card-h"><h2 id="apT">신고 내용</h2><span class="sub">'+a.at+' · 단계 '+a.step+'</span></div><div class="card-b" style="font-size:15px">'+esc(a.note)+'</div></section>'+summary(x)+linesTable(x);
+    h+='<div class="bottom"><span class="st">상태 '+badge(st)+'</span><div class="grp">'+quietDisabled('재채점 실행','재채점 트리거가 정해지지 않았습니다 (자료 없음 — 확인 필요)','whyRg')+quietDisabled('이의 처리','이의 처리 주체·반영 방식이 정해지지 않았습니다 (자료 없음 — 확인 필요)','whyAh')+'</div></div>'+
+      '<p class="ds-help" style="margin-top:var(--sp-3)">근거 없이 버튼을 활성화하지 않습니다 (SD_02 §9-3 · §13-2·3).</p>';
+  }
+  return h;
+}
+
+/* =========================================================
+   화면 명세
+   ========================================================= */
+function tbl(head,rows){return '<div class="tbl"><table><thead><tr>'+head.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
+function renderSpec(){
+  return '<div class="page narrow spec-doc"><div class="page-head"><div><div class="eyebrow">화면 명세</div><h1>UC5 미션 채점 결과 확인 — 화면 구성과 UI/UX</h1><p>근거: UC_05 · SD_01 P3b 3.9~3.14 · SD_02 §4 S0 · §9 S5-A/S5-B · SD_03 영역 E · <code>v_grading_status</code> · SD_04 M10 · SD_05 스타일가이드</p></div></div>'+
+  '<h2>1. 화면 구성</h2>'+
+  tbl(['화면','역할','구성','UC5 관계'],[
+    ['D0 초기 대시보드','비로그인','머리줄(우측 상단 로그인) · 히어로(SSO 로그인) · 주요 기능 6건(UC5 강조) · 채점 진행 4단계 · 업무 흐름','로그인 전에 채점 방식과 원칙을 보여 줌'],
+    ['S0 G3 상태','미인증','로그인 카드 · G3 차단 블록(A+B) · 작업 목록 진입 불가','진입 전 인증 벽'],
+    ['S0 내 채점 결과','신입사원','확인하지 않은 결과 카드 · 상태 타일 4종(필터) · 채점 결과 목록 · 배지 읽는 법','결과 확인(기본흐름 4)으로 가는 입구'],
+    ['S5-A 채점 결과','신입사원','결과 머리줄(배지·판·제출 시각·레일) · 요약 3칸 · 단계별 결과 표 · G6/G7 블록 · 하단 행동','UC5 기본흐름 4~5 · A1 · E1 · E2'],
+    ['S0 채점 예외','관리자','예외 타일 2종 · 미채점/이의 검토 대기 목록','UC5 E1 “관리자에게 표시”'],
+    ['S5-B 채점 관리','관리자','읽기 전용 레일 · Rubric 미등록 단계 · G6 블록(B형) · 신고 내용 · 비활성 버튼','G6 해제 요청 · A1 이의 확인']])+
+  '<div class="anatomy" aria-label="S5-A 해부도"><div class="col"><div class="bx"><b>머리줄</b>← 목록 · 시나리오·미션 · 상태 배지 · 판 · 제출 시각 · C1 레일(3 채점)</div><div class="bx"><b>이의 검토 대기 안내</b>대기색, C2 아님 — 게이트가 아닌 상태</div><div class="bx"><b>요약 3칸</b>객관 항목 점수 · 서술 항목 상태 · 채점 기준</div><div class="bx"><b>단계별 결과 표</b>단계 · 업무 · 유형 · 평가 · 점수 · 감점 사유 · 근거 조문 · 내 제출</div></div>'+
+  '<div class="col"><div class="bx gt"><b>C2 G7 (D형 벽)</b>재평가 요청 버튼까지 비활성</div><div class="bx gt"><b>C2 G6 (신입사원 뷰)</b>요청 버튼 없이 “관리자에게 표시됨”</div><div class="bx"><b>하단 행동</b>배지 왼쪽 · 판정 오류 신고 · 결과 확인 완료 | 재실습 · 실습 종료(주 버튼 맨 오른쪽)</div></div></div>'+
+  '<h2>2. UC5 흐름 → 화면 대응</h2>'+
+  tbl(['흐름','화면 표현','데이터 · 인터페이스'],[
+    ['기본 1 최종 제출','S4 [미션 최종 제출] → S5-A “채점 중” (role=status)','IPO 3.9 · <code>mission_grading</code> 생성'],
+    ['기본 2 객관 채점','유형 열 “분기 선택/입력 폼”, 평가 열 “규칙”','3.10 · <code>grading_line.evaluator=rule</code>'],
+    ['기본 3 서술 보조 평가','유형 “서술”(점선), 평가 “AI 보조”','3.11 · <code>evaluator=llm</code>'],
+    ['기본 4 결과 표시','요약 3칸 + 단계별 점수 · 감점 사유 · 근거 조문 칩','3.12 · <code>score</code> · <code>deduction_reason</code> · <code>basis_clause_id</code>'],
+    ['기본 5 확인 완료','[결과 확인 완료] → 재실습·실습 종료 활성','3.13 · <code>confirmed_at</code> · <code>POST /mission-gradings/{id}</code>'],
+    ['A1 이의 제기','[판정 오류 신고] → 단계 선택·이유 입력 → 배지 “이의 검토 대기”, 1건 제한','<code>appeal</code> · <code>POST /mission-gradings/{id}/appeal</code>'],
+    ['E1 Rubric 미등록 (G6)','A: 배지 미채점 + G6 블록(요청 버튼 없음) · 제출 내역만 / B: G6 B형 [Rubric 등록 요청 보내기]','<code>v_mission_rubric.rubric_complete=0</code> · <code>POST /evidence/{id}/requests</code>'],
+    ['E2 보조 평가 실패 (G7)','서술 행 “평가 보류” · 서술 배점 합산 제외 · G7 D형 블록 · [서술 항목 상세 보기] 비활성','<code>line_status=withheld</code>'],
+    ['(UC3 7) 종료·재실습','[실습 종료] → S0 · [재실습] → S4 단계 2부터, 횟수 표시 없음','3.14 · <code>practice_run.end_kind</code> · BR-OB-07']])+
+  '<h2>3. 채점 상태 규칙 (<code>v_grading_status.display_status</code>, D-10)</h2>'+
+  tbl(['우선순위','조건','배지','점수 표시'],[
+    ['1','이의 행 있음','이의 검토 대기 (대기색)','점수 표시, 확정 아님 안내'],
+    ['2','미션 Rubric 미완비','G6 미채점 (차단색)','점수 없음 · 제출 내역만'],
+    ['3','채점 행 없음','채점 중 (점선)','대기 안내'],
+    ['4','보류 행 있음','G7 서술 평가 보류 (대기색)','객관 점수만 · 보류 배점 별도'],
+    ['5','그 외','정상 (완료색)','전체 점수']])+
+  '<h2>4. 상태별 버튼 활성 — 신입사원 뷰</h2>'+
+  tbl(['상태','판정 오류 신고','결과 확인 완료','재실습 · 실습 종료','서술 항목 상세 보기'],[
+    ['정상 · 미확인','활성','활성(주)','비활성 — 확인 후','—'],
+    ['G7 · 미확인','활성','활성(주)','비활성 — 확인 후','비활성 G7'],
+    ['이의 검토 대기 · 미확인','비활성 — 1건 제한','활성(주)','비활성 — 확인 후','—'],
+    ['G6 미채점','비활성 G6','비활성 G6','활성 (BR-OB-07)','—'],
+    ['확인 완료','숨김','숨김','활성','—']])+
+  '<h2>5. 사용자 경험 결정</h2>'+
+  tbl(['결정','이유'],[
+    ['로그인 후 첫 화면 맨 위에 “확인하지 않은 결과” 카드','신입사원의 다음 행동(결과 확인)을 가장 큰 주 버튼으로'],
+    ['요약에서 서술 배점을 합산하지 않고 따로 표시','평가 보류를 점수 0이나 만점으로 오해하지 않게(U7)'],
+    ['감점 사유와 근거 조문을 같은 행에','“왜 깎였나”와 “어느 규정 때문인가”를 한눈에(U3)'],
+    ['“내 제출”은 펼쳐 보기','표 밀도를 지키면서 비교할 수 있게. 모범 답안 공개는 정해지지 않아 표시하지 않음'],
+    ['이의 신고는 단계 선택 + 이유 입력','검토자가 대상을 바로 찾게 구조화(BR-OB-02 취지). 1건 제한을 미리 안내'],
+    ['G6 신입사원 뷰에 요청 버튼 없음','해제 주체가 신입사원이 아니며 관리자에게 이미 표시됨(SD_02 §9-1)'],
+    ['G6에서도 재실습·실습 종료 허용','채점 실패가 학습을 막지 않게(BR-OB-07)'],
+    ['관리자 화면은 예외 건만','UC5 E1·A1의 실현. 정상 결과 열람 권한은 정해지지 않음'],
+    ['재채점·이의 처리는 영구 비활성 + 사유','처리 주체·트리거가 없어 근거 없이 활성화하지 않음'],
+    ['신입사원 결과 화면 최대 폭 1000px · 본문 15~16px','SD_05 §6 “신입사원 결과 화면 최대 960px” 근사 · 역할별 기본 크기']])+
+  '<h2>6. 스타일가이드(SD_05) 적용 점검</h2>'+
+  tbl(['항목','적용'],[
+    ['토큰','SD_05 :root 라이트·다크 토큰과 ds-* 컴포넌트 CSS를 원문 그대로 포함'],
+    ['색 3계열','차단(G3·G6) · 대기(G7·이의 검토 대기·확인 대기) · 완료(정상) — 초록 “성공” 없음'],
+    ['C2','G6 B형 · G7 D형(이중 띠 벽) · G3 A+B, 그림자·닫기 없음, role=alert'],
+    ['C4','aria-disabled + aria-describedby, 게이트 사유는 차단색 · 게이트가 아닌 사유는 보조 글자색'],
+    ['C3','근거 조문 알약 칩 → 드로어(포커스 가둠·Esc·호출 칩으로 복귀)'],
+    ['C5','정상 · 미채점 · 서술 평가 보류 · 이의 검토 대기 · 채점 중, 글자 필수'],
+    ['결측 표기','“평가 보류” · “미등록” · “자료 없음 — 확인 필요” — 빈칸·“-” 없음'],
+    ['금지 패턴','토스트 · 강제 승인 · KPI 차트 · 재실습 남은 횟수 · 이모지 없음']])+
+  '<h2>7. 미해결·확인 필요</h2>'+
+  tbl(['#','항목','화면 영향'],[
+    ['1','G7 해제 주체 (SD_02 §13-1)','[재평가 요청 보내기] 영구 비활성'],
+    ['2','관리자 신원·재채점 트리거 (§13-2)','S5-B 사용자 · [재채점 실행] 비활성'],
+    ['3','이의 처리 주체·반영 방식 (§13-3)','[이의 처리] 비활성 · 신고 후 상태가 바뀌지 않음'],
+    ['4','모범 답안을 신입사원에게 공개할지','“내 제출”만 표시'],
+    ['5','점수 기준 수치·합격선','점수는 예시, 합격 여부 표시 없음'],
+    ['6','실습 이력 보존 기간·열람 권한','목록 조회 범위']])+
+  '<p class="src">시나리오·점수·조문·인명은 화면 구조를 보이기 위한 예시이며 개인정보는 마스킹 형태로 적었습니다.</p></div>';
+}
+
+/* =========================================================
+   렌더
+   ========================================================= */
+function render(){
+  var ae=document.activeElement, fid=ae&&ae.id;
+  renderTop();
+  var m=$('#main');
+  if(S.view==='spec') m.innerHTML=renderSpec();
+  else if(S.auth!=='ok') m.innerHTML=renderAnon();
+  else if(S.view==='result') m.innerHTML=renderResult();
+  else m.innerHTML=S.role==='admin'?renderAdminHome():renderTraineeHome();
+  if(fid){var el=document.getElementById(fid);if(el&&el!==document.body)el.focus({preventScroll:true});}
+}
+function go(v){
+  if(v==='result'&&(S.auth!=='ok'||!S.gid)){if(S.auth!=='ok')openLogin();return;}
+  S.view=v;S.menu=false;if(v==='dashboard')S.filter=S.filter;render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});
+}
+function openResult(id){S.gid=id;S.view='result';S.menu=false;render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});
+  var x=G(id),st=status(x);if(st==='g6'||st==='g7')$('#liveP').textContent=st==='g6'?'미채점 — Rubric 미등록':'서술 평가 보류 — 객관 항목 점수만 표시';}
+
+/* =========================================================
+   다이얼로그 · 드로어
+   ========================================================= */
+var lastFocus=null;
+function trap(container,e){
+  var f=$$('button,input,textarea,[tabindex]:not([tabindex="-1"])',container).filter(function(x){return x.offsetParent!==null;});
+  if(!f.length)return; var a=f[0],z=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}
+  else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}
+}
+function openDlg(html){lastFocus=document.activeElement;$('#dlg').innerHTML=html;$('#dlgScrim').classList.add('open');var f=$('#dlg [data-autofocus]')||$('#dlg button');if(f)f.focus();}
+function closeDlg(){$('#dlgScrim').classList.remove('open');if(lastFocus&&document.contains(lastFocus))lastFocus.focus();}
+function openLogin(){S.ssoBusy=false;openDlg(loginHTML());}
+function seg(act,cur,opts){return '<span class="seg">'+opts.map(function(o){return '<button type="button" data-act="'+act+'" data-m="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>';}).join('')+'</span>';}
+function loginHTML(){
+  return '<header><h2 id="dlgT">로그인</h2><p>디지털 사수는 사내 인증 시스템(SSO)으로만 로그인합니다. 별도 비밀번호가 없고, 역할은 SSO 계정 권한으로 정해집니다.</p></header>'+
+    '<div class="bd"><div class="login-card"><div class="acct"><span class="muted">계정</span><span class="mono">***@***.kr</span></div><span class="ds-help">사내 SSO 세션의 계정으로 인증합니다. 계정은 마스킹해 표시합니다.</span></div>'+
+    '<div class="demo-note" role="group" aria-label="시연 조건" style="display:grid;gap:8px">시연 조건 (프로토타입 전용)<div>SSO 응답 '+seg('sso-mode',S.ssoMode,[['ok','인증 성공'],['fail','인증 실패 (G3)']])+'</div><div>계정 역할 '+seg('sso-role',S.ssoRole,[['trainee','신입사원'],['admin','관리자']])+'</div></div></div>'+
+    '<footer><button class="ds-btn" type="button" data-act="dlg-close">취소</button>'+(S.ssoBusy?'<button class="ds-btn primary" type="button" aria-disabled="true">인증하고 있습니다</button>':'<button class="ds-btn primary" type="button" data-act="sso" data-autofocus>SSO로 인증</button>')+'</footer>';
+}
+function confirmDlg(title,msg,ok,act,id){
+  openDlg('<header><h2 id="dlgT">'+esc(title)+'</h2></header><div class="bd"><p style="margin:0">'+msg+'</p></div><footer><button class="ds-btn" type="button" data-act="dlg-close">취소</button><button class="ds-btn primary" type="button" data-act="'+act+'" data-id="'+(id||'')+'" data-autofocus>'+esc(ok)+'</button></footer>');
+}
+function appealHTML(x,err){
+  var cand=x.lines;
+  return '<header><h2 id="dlgT">판정 오류 신고 — '+x.code+' 미션 '+x.mission+'</h2><p>판정이 틀렸다고 생각하는 단계와 이유를 적어 주세요. 같은 결과에는 한 번만 신고할 수 있습니다.</p></header>'+
+    '<form class="bd" data-form="appeal" novalidate><fieldset><legend>단계</legend><div class="radio-list">'+cand.map(function(l,i){return '<label><input type="radio" name="apStep" value="'+l.no+'"'+(i===0?' data-autofocus':'')+'><span>단계 '+l.no+' · '+esc(l.task)+' · '+TYPE[l.type]+' — '+(l.status==='withheld'?'평가 보류':l.score+' / '+l.max)+'</span></label>';}).join('')+'</div>'+(err&&err.step?'<div class="field-err" id="apStepErr">단계를 선택해 주세요.</div>':'')+'</fieldset>'+
+    '<div class="ds-field"><label for="apNote">이유</label><textarea class="ds-textarea" id="apNote" maxlength="500" placeholder="예: 근거 조문의 요율대로 계산했는데 감점되었습니다."'+(err&&err.note?' aria-invalid="true" aria-describedby="apNoteErr"':'')+'>'+esc(err&&err.text||'')+'</textarea>'+(err&&err.note?'<div class="field-err" id="apNoteErr">이유를 10자 이상 적어 주세요.</div>':'<span class="ds-help">10자 이상 · 최대 500자</span>')+'</div>'+
+    '<p class="ds-help" style="margin:0">신고하면 상태가 “이의 검토 대기”로 바뀌고, 검토 전까지 확정 점수로 쓰이지 않습니다. 처리 주체는 아직 정해지지 않았습니다 (자료 없음 — 확인 필요).</p>'+
+    '<footer style="margin:0 calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5))"><button class="ds-btn" type="button" data-act="dlg-close">취소</button><button class="ds-btn primary" type="submit">신고 보내기</button></footer></form>';
+}
+var drTab='body',drId=null,drReturn=null;
+function openDrawer(id,from){drId=id;drTab='body';drReturn=from;fillDrawer();$('#drawer').inert=false;$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#drScrim').classList.add('open');$('#drawer [data-act="drawer-close"]').focus();}
+function fillDrawer(){
+  var c=CLAUSES[drId];$('#drT').textContent='근거 조문 — '+c.doc+' '+c.code;
+  $$('#drawer .tabs button').forEach(function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-tab')===drTab));});
+  var h;
+  if(drTab==='body') h='<div class="eyebrow">'+c.doc+' <span class="mono">'+c.code+'</span></div><h4 style="margin:0 0 var(--sp-3);font-size:16px">'+c.title+'</h4><div class="clause">'+esc(c.body)+'</div><div class="ro">읽기 전용 — 채점 근거 조문은 해당 단계에 연결된 조문만 쓸 수 있습니다 (BR-OB-03).</div>';
+  else if(drTab==='steps') h='<p class="muted" style="font-size:13px">이 조문이 연결된 시나리오 단계입니다.</p><ul style="padding-left:18px;margin:0">'+c.links.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul>';
+  else h='<p style="font-size:14px">채점은 실습한 시나리오 판에 고정된 Rubric과 조문으로 합니다. 규정이 개정되면 새 판이 발행되고, 이미 채점된 결과는 바뀌지 않습니다 (BR-OB-09).</p>';
+  $('#drBody').innerHTML=h;
+}
+function closeDrawer(){$('#drawer').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');$('#drawer').inert=true;$('#drScrim').classList.remove('open');if(drReturn&&document.contains(drReturn))drReturn.focus();}
+function focusGate(){
+  var g=$('#gateG3')||$('#gateG6')||$('#gateG7')||$('.ds-gate');
+  if(g){g.scrollIntoView({block:'center',behavior:'smooth'});g.focus({preventScroll:true});g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash');}
+}
+
+/* =========================================================
+   이벤트
+   ========================================================= */
+document.addEventListener('click',function(e){
+  var nav=e.target.closest('[data-nav]');
+  if(nav){if(nav.getAttribute('aria-disabled')==='true'){if(S.auth!=='ok')openLogin();return;}go(nav.getAttribute('data-nav'));return;}
+  var a=e.target.closest('[data-act]');
+  if(!a){if(S.menu&&!e.target.closest('#authSlot')){S.menu=false;renderTop();}return;}
+  var act=a.getAttribute('data-act'), x=G(S.gid);
+  if(a.getAttribute('aria-disabled')==='true'&&act!=='focus-gate')return;
+  switch(act){
+    case 'login': openLogin(); break;
+    case 'sso-mode': S.ssoMode=a.getAttribute('data-m'); $('#dlg').innerHTML=loginHTML(); $('#dlg [data-act="sso-mode"][data-m="'+S.ssoMode+'"]').focus(); break;
+    case 'sso-role': S.ssoRole=a.getAttribute('data-m'); $('#dlg').innerHTML=loginHTML(); $('#dlg [data-act="sso-role"][data-m="'+S.ssoRole+'"]').focus(); break;
+    case 'sso':
+      S.ssoBusy=true;$('#dlg').innerHTML=loginHTML();
+      setTimeout(function(){
+        S.ssoBusy=false;$('#dlgScrim').classList.remove('open');S.view='dashboard';S.filter=null;S.gid=null;
+        if(S.ssoMode==='ok'){S.auth='ok';S.role=S.ssoRole;render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});$('#liveP').textContent='로그인했습니다.';}
+        else {S.auth='fail';S.ssoMode='ok';render();window.scrollTo(0,0);setTimeout(focusGate,30);}
+      },800); break;
+    case 'dlg-close': closeDlg(); break;
+    case 'g3-request': S.g3Req=true; render(); focusGate(); break;
+    case 'usermenu': S.menu=!S.menu; renderTop(); if(S.menu){var b=$('#userMenu button');b&&b.focus();} break;
+    case 'logout': S.auth='anon';S.menu=false;S.view='dashboard';S.filter=null;S.gid=null;render();window.scrollTo(0,0);$('#liveP').textContent='로그아웃했습니다.';break;
+    case 'filter': var f=a.getAttribute('data-f'); S.filter=S.filter===f?null:f; render(); var tl=$('.tile[data-f="'+f+'"]'); if(tl)tl.focus(); break;
+    case 'open': openResult(+a.getAttribute('data-id')); break;
+    case 'focus-gate': focusGate(); break;
+    case 'toggle': var k=a.getAttribute('data-k'); S.open[k]=!S.open[k]; render(); break;
+    case 'clause': openDrawer(a.getAttribute('data-id'),a); break;
+    case 'drawer-close': closeDrawer(); break;
+    case 'appeal': openDlg(appealHTML(x)); break;
+    case 'confirm': confirmDlg('결과 확인을 마칩니다',(x.appeal?'이의 검토 대기 상태는 그대로 유지됩니다. ':'')+'확인을 마치면 채점 결과가 저장되고 판정 오류 신고는 더 할 수 없습니다. 이후 재실습 또는 실습 종료를 고를 수 있습니다.','결과 확인 완료','do-confirm'); break;
+    case 'do-confirm': x.confirmedAt=now(); closeDlg(); render(); $('#liveP').textContent='결과 확인을 마쳤습니다. 재실습 또는 실습 종료를 고르세요.'; var fb=$('[data-act="finish"]'); if(fb)fb.focus(); break;
+    case 'finish': x.end='finish'; S.view='dashboard'; S.gid=null; render(); window.scrollTo(0,0); $('#liveP').textContent='실습을 종료했습니다. 실습 이력이 저장되었습니다.'; break;
+    case 'retry': confirmDlg('같은 시나리오를 다시 실습합니다','<span class="mono">'+x.code+' v'+x.ver+'</span> 미션 '+x.mission+'을 단계 2부터 S4 모의 실습(UC3)에서 다시 시작합니다. 횟수 제한은 없습니다. S4 화면은 이 설계 범위 밖이므로 목록으로 돌아갑니다.','재실습 시작','do-retry'); break;
+    case 'do-retry': x.end='retry'; closeDlg(); S.view='dashboard'; S.gid=null; render(); window.scrollTo(0,0); break;
+    case 'rubric-req': S.rubricReq[+a.getAttribute('data-id')]=now(); render(); focusGate(); $('#liveP').textContent='Rubric 등록 요청을 보냈습니다.'; break;
+    case 'demo-submit': openDlg('<header><h2 id="dlgT">시연: 미션 최종 제출 직후</h2><p>S4에서 급여-01 일할 계산 미션 1을 최종 제출한 직후의 채점 진행과 결과를 보여 줍니다.</p></header><div class="bd"><div class="radio-list" role="radiogroup" aria-label="채점 결과">'+
+        [['normal','정상 — 모든 단계 채점'],['g7','G7 — 서술 항목 보조 평가 실패'],['g6','G6 — 미션 Rubric 미등록']].map(function(o,i){return '<label><input type="radio" name="demoOut" value="'+o[0]+'"'+(i===0?' checked data-autofocus':'')+'><span>'+o[1]+'</span></label>';}).join('')+
+        '</div><span class="demo-note">프로토타입 시연용 — 실제 화면에는 없습니다</span></div><footer><button class="ds-btn" type="button" data-act="dlg-close">취소</button><button class="ds-btn primary" type="button" data-act="do-demo">제출 결과 보기</button></footer>'); break;
+    case 'do-demo':
+      var out=($('input[name="demoOut"]:checked')||{}).value||'normal', id=++seq;
+      var ng={id:id,trainee:'이**',code:'급여-01',title:'일할 계산',ver:2,mission:1,submittedAt:now(),confirmedAt:null,rubric:out!=='g6',missing:[3],appeal:null,end:null,grading:true,lines:[],
+        sub:[{no:1,task:'일할 계산',type:'branch',mine:'B. 재직 일수 기준 일할 계산'},{no:2,task:'일할 계산',type:'form',mine:'근무일수 15 · 지급액 1,500,000'},{no:3,task:'비과세 적용',type:'narrative',mine:'식대 한도 초과분 50,000원을 과세로 처리했습니다.'}]};
+      if(out!=='g6') ng.lines=[L(1,'일할 계산','branch',10,'scored','rule',10,null,'c1','B. 재직 일수 기준 일할 계산'),L(2,'일할 계산','form',20,'scored','rule',20,null,'c2','근무일수 15 · 지급액 1,500,000'),
+        out==='g7'?L(3,'비과세 적용','narrative',10,'withheld','llm',null,null,null,'식대 한도 초과분 50,000원을 과세로 처리했습니다.'):L(3,'비과세 적용','narrative',10,'scored','llm',8,'초과분 원천징수 언급 누락','c3','식대 한도 초과분 50,000원을 과세로 처리했습니다.')];
+      gradings.push(ng); closeDlg(); openResult(id);
+      setTimeout(function(){ng.grading=false;if(S.gid===id&&S.view==='result'){render();var st=status(ng);$('#liveP').textContent='채점이 끝났습니다. 상태: '+{normal:'정상',g6:'미채점',g7:'서술 평가 보류'}[st];if(st!=='normal')setTimeout(focusGate,30);}},1800);
+      break;
+  }
+});
+document.addEventListener('submit',function(e){
+  var f=e.target.closest('[data-form="appeal"]'); if(!f)return; e.preventDefault();
+  var x=G(S.gid), st=($('input[name="apStep"]:checked',f)||{}).value, note=$('#apNote').value.trim();
+  if(!st||note.length<10){$('#dlg').innerHTML=appealHTML(x,{step:!st,note:note.length<10,text:$('#apNote').value});
+    if(st){var r=$('#dlg input[name="apStep"][value="'+st+'"]');if(r)r.checked=true;}
+    var t=!st?$('#dlg input[name="apStep"]'):$('#apNote'); t.focus(); return;}
+  x.appeal={at:now(),step:+st,note:note}; closeDlg(); render(); $('#liveP').textContent='판정 오류를 신고했습니다. 상태가 이의 검토 대기로 바뀌었습니다.';
+});
+$$('#drawer .tabs button').forEach(function(b){b.addEventListener('click',function(){drTab=b.getAttribute('data-tab');fillDrawer();b.focus();});});
+$('#drScrim').addEventListener('click',closeDrawer);
+$('#dlgScrim').addEventListener('click',function(e){if(e.target===this)closeDlg();});
+document.addEventListener('keydown',function(e){
+  var drOpen=$('#drawer').classList.contains('open'), dlgOpen=$('#dlgScrim').classList.contains('open');
+  if(e.key==='Escape'){
+    if(drOpen){closeDrawer();return;}
+    if(dlgOpen){closeDlg();return;}
+    if(S.menu){S.menu=false;renderTop();$('#authSlot .user-btn').focus();return;}
+  }
+  if(e.key==='Tab'){if(drOpen)trap($('#drawer'),e);else if(dlgOpen)trap($('#dlg'),e);}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('li[data-act="focus-gate"]')){e.preventDefault();focusGate();}
+});
+
+$('#drawer').inert=true;
+render();
+})();
+</script>
+</body>
+</html>

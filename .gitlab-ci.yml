@@ -1,0 +1,43 @@
+image: node:20
+
+stages: [lint, test, build]
+
+lint:
+  stage: lint
+  script:
+    - cd backend && npm ci && npm run lint && npm run lint:boundaries
+    - cd ../frontend && npm ci && npm run lint
+
+test:schema:
+  stage: test
+  services:
+    - name: mariadb:11.4
+      alias: db
+  variables:
+    MARIADB_ROOT_PASSWORD: $TEST_DB_ROOT_PASSWORD
+    MARIADB_DATABASE: digital_sasu_test
+  script:
+    - cd backend && npm ci && npm run test:schema
+
+test:contract:
+  stage: test
+  services:
+    - name: mariadb:11.4
+      alias: db
+  variables:
+    MARIADB_ROOT_PASSWORD: $TEST_DB_ROOT_PASSWORD
+    MARIADB_DATABASE: digital_sasu_test
+  script:
+    - cd backend && npm ci && npm run test:contract
+
+e2e:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.44.0-jammy
+  script:
+    - cd frontend && npm ci && npm run test:e2e
+
+build:
+  stage: build
+  script:
+    - cd backend && npm ci && npm run build
+    - cd ../frontend && npm ci && npm run build

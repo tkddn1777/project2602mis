@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UC4 디지털 사수 화면</title>
+<meta name="description" content="UC4 디지털 사수 교정 피드백 — 초기 대시보드, SSO 로그인, 신입사원 피드백 이력, 모의 실습 화면(S4)의 디지털 사수 패널 프로토타입과 화면 명세">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   디자인 토큰 — SD_05 스타일가이드와 동일 (값 변경 금지)
+   ========================================================= */
+:root{
+  color-scheme: light;
+  --bg:#F5F6F8; --surface:#FFFFFF; --surface-2:#F0F2F5; --surface-3:#E6E9EE;
+  --border:#D6DBE2; --border-strong:#A9B2BF;
+  --text:#171C24; --text-2:#47505E; --text-3:#626B79; --text-inverse:#FFFFFF;
+  --primary:#2350C8; --primary-hover:#1B3FA0; --primary-soft:#E9EFFC; --primary-border:#B6C7F2; --on-primary:#FFFFFF; --focus:#2350C8;
+  --block-fg:#B42318; --block-strong:#D92D20; --block-bg:#FEF1EF; --block-border:#F2B8B0;
+  --wait-fg:#8A5300; --wait-bg:#FFF5D9; --wait-border:#EBCB7B;
+  --done-fg:#3C4553; --done-bg:#EDF0F3; --done-border:#CBD1DA;
+  --cite-fg:#1E4FB8; --cite-bg:#EAF0FD; --cite-border:#B6C7F2;
+  --clone-frame:#7A8494; --clone-label-bg:#3A4250; --clone-label-fg:#FFFFFF;
+  --shadow-1:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --shadow-2:0 4px 8px -2px rgba(16,24,40,.10),0 2px 4px -2px rgba(16,24,40,.06);
+  --shadow-3:0 16px 32px -8px rgba(16,24,40,.22);
+  --scrim:rgba(15,20,28,.40);
+  --font-sans:"Pretendard","IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono","D2Coding",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px;
+  --r-sm:4px; --r-md:6px; --r-lg:10px; --r-pill:999px;
+  --dur-fast:120ms; --dur-base:200ms;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0F1318; --surface:#161B22; --surface-2:#1C222B; --surface-3:#252C37;
+    --border:#2E3642; --border-strong:#4A5464;
+    --text:#E7EBF0; --text-2:#B4BCC8; --text-3:#959EAB; --text-inverse:#0F1318;
+    --primary:#6C95F5; --primary-hover:#8FB0FA; --primary-soft:#1A2744; --primary-border:#2F4A86; --on-primary:#0B1220; --focus:#8FB0FA;
+    --block-fg:#FF9B8F; --block-strong:#F06A5B; --block-bg:#2C1714; --block-border:#6B2A22;
+    --wait-fg:#F2C063; --wait-bg:#2A2110; --wait-border:#6A5217;
+    --done-fg:#C3CAD4; --done-bg:#222933; --done-border:#3A4350;
+    --cite-fg:#9AB8FA; --cite-bg:#18243D; --cite-border:#2F4A86;
+    --clone-frame:#6B7584; --clone-label-bg:#C9D0DA; --clone-label-fg:#0F1318;
+    --shadow-1:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 4px 10px rgba(0,0,0,.45); --shadow-3:0 16px 40px rgba(0,0,0,.6);
+    --scrim:rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0F1318; --surface:#161B22; --surface-2:#1C222B; --surface-3:#252C37;
+  --border:#2E3642; --border-strong:#4A5464;
+  --text:#E7EBF0; --text-2:#B4BCC8; --text-3:#959EAB; --text-inverse:#0F1318;
+  --primary:#6C95F5; --primary-hover:#8FB0FA; --primary-soft:#1A2744; --primary-border:#2F4A86; --on-primary:#0B1220; --focus:#8FB0FA;
+  --block-fg:#FF9B8F; --block-strong:#F06A5B; --block-bg:#2C1714; --block-border:#6B2A22;
+  --wait-fg:#F2C063; --wait-bg:#2A2110; --wait-border:#6A5217;
+  --done-fg:#C3CAD4; --done-bg:#222933; --done-border:#3A4350;
+  --cite-fg:#9AB8FA; --cite-bg:#18243D; --cite-border:#2F4A86;
+  --clone-frame:#6B7584; --clone-label-bg:#C9D0DA; --clone-label-fg:#0F1318;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4); --shadow-2:0 4px 10px rgba(0,0,0,.45); --shadow-3:0 16px 40px rgba(0,0,0,.6);
+  --scrim:rgba(0,0,0,.6);
+}
+
+/* =========================================================
+   기본
+   ========================================================= */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--primary)}
+code,.mono{font-family:var(--font-mono);font-size:.92em}
+code{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 4px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1,h2,h3,h4{margin:0;line-height:1.35}
+p{margin:0 0 var(--sp-3)}
+.muted{color:var(--text-3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* =========================================================
+   SD_05 컴포넌트 (ds-*) — 스타일가이드 정의 그대로
+   ========================================================= */
+.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color var(--dur-fast),border-color var(--dur-fast)}
+.ds-btn:hover{background:var(--surface-2)}
+.ds-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.ds-btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.ds-btn.quiet{border-color:transparent;background:transparent;color:var(--primary)}
+.ds-btn.quiet:hover{background:var(--primary-soft)}
+.ds-btn.sm{min-height:28px;padding:0 10px;font-size:13px}
+.ds-btn.lg{min-height:44px;padding:0 20px;font-size:15px}
+.ds-btn[aria-disabled="true"]{background:var(--surface-2);border-color:var(--border);color:var(--text-3);cursor:not-allowed;border-style:dashed}
+.ds-btn[aria-disabled="true"]:hover{background:var(--surface-2)}
+.ds-c4{display:inline-flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;justify-content:flex-end}
+.ds-c4 .why{font-size:13px;color:var(--block-fg);display:inline-flex;gap:6px;align-items:baseline}
+.ds-c4 .why.neutral{color:var(--text-3)}
+.ds-c4 .why .gid{font-family:var(--font-mono);font-weight:600}
+.ds-btnbar{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+
+.ds-field{display:grid;gap:4px}
+.ds-field>label,.ds-field>.lbl{font-size:13px;font-weight:600;color:var(--text-2)}
+.ds-input,.ds-select,.ds-textarea{font:inherit;font-size:14px;min-height:36px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text);width:100%}
+.ds-textarea{padding:8px 10px;min-height:72px;resize:vertical;line-height:1.6}
+.ds-input:focus,.ds-select:focus,.ds-textarea:focus{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus)}
+.ds-input[aria-invalid="true"],.ds-textarea[aria-invalid="true"]{border-color:var(--block-strong);border-width:2px}
+.ds-help{font-size:12.5px;color:var(--text-3)}
+.ds-ferr{font-size:12.5px;color:var(--block-fg);font-weight:600}
+.ds-inline-warn{font-size:13px;color:var(--wait-fg);background:var(--wait-bg);border:1px solid var(--wait-border);border-radius:var(--r-md);padding:6px 10px}
+.ds-inline-note{font-size:13px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:6px 10px}
+.ds-radio,.ds-check{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin-right:var(--sp-4);cursor:pointer}
+.ds-radio input,.ds-check input{accent-color:var(--primary);width:16px;height:16px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+
+.ds-badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--r-sm);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;border:1px solid}
+.ds-badge .gid{font-family:var(--font-mono);font-weight:600;opacity:.9}
+.ds-badge.block{color:var(--block-fg);background:var(--block-bg);border-color:var(--block-border)}
+.ds-badge.wait{color:var(--wait-fg);background:var(--wait-bg);border-color:var(--wait-border)}
+.ds-badge.done{color:var(--done-fg);background:var(--done-bg);border-color:var(--done-border)}
+.ds-badge.draft{color:var(--text-2);background:transparent;border-color:var(--border-strong);border-style:dashed}
+
+.ds-mask{font-family:var(--font-mono);font-size:13.5px;letter-spacing:.02em}
+
+.ds-rail{list-style:none;margin:0;padding:0;display:flex;align-items:stretch;flex-wrap:wrap}
+.ds-rail li{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 9px;font-size:13px;color:var(--text-2);position:relative;border:1.5px solid transparent;border-radius:var(--r-md);white-space:nowrap;cursor:pointer}
+.ds-rail li + li::before{content:"";width:14px;height:1.5px;background:var(--border-strong);position:absolute;left:-10px;top:50%}
+.ds-rail li + li{margin-left:12px}
+.ds-rail .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--surface-3);color:var(--text-2);flex:none}
+.ds-rail .st{font-size:11.5px;font-weight:600;color:var(--text-3)}
+.ds-rail li[data-state="done"] .n{background:var(--text-2);color:var(--surface)}
+.ds-rail li[data-state="current"]{border-color:var(--primary);color:var(--text);font-weight:600;background:var(--surface)}
+.ds-rail li[data-state="current"] .n{background:var(--primary);color:var(--on-primary)}
+.ds-rail li[data-state="current"] .st{color:var(--primary)}
+.ds-rail li[data-state="blocked"]{border-color:var(--block-strong);color:var(--block-fg);font-weight:600;background:var(--block-bg)}
+.ds-rail li[data-state="blocked"] .n{background:var(--block-strong);color:#fff}
+.ds-rail li[data-state="blocked"] .st{color:var(--block-fg);font-family:var(--font-mono)}
+.ds-rail li[data-state="todo"]{color:var(--text-3)}
+.ds-rail li[data-state="todo"] .n{background:transparent;border:1.5px dashed var(--border-strong);color:var(--text-3)}
+
+.ds-gate{border:1px solid var(--block-border);border-left:4px solid var(--block-strong);background:var(--block-bg);border-radius:var(--r-md);padding:var(--sp-4) var(--sp-5);color:var(--text);scroll-margin-top:170px}
+.ds-gate:focus{outline:2px solid var(--block-strong);outline-offset:2px}
+.ds-gate.flash{animation:gateflash .9s ease-out 1}
+@keyframes gateflash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--block-strong) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.ds-gate .hd{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3);flex-wrap:wrap}
+.ds-gate .gid{font-family:var(--font-mono);font-weight:700;font-size:12.5px;color:#fff;background:var(--block-strong);padding:2px 8px;border-radius:var(--r-sm)}
+.ds-gate .ttl{font-weight:700;font-size:15px;color:var(--block-fg)}
+.ds-gate .var{margin-left:auto;font-size:11.5px;color:var(--text-3);border:1px solid var(--block-border);padding:1px 8px;border-radius:var(--r-pill);background:var(--surface)}
+.ds-gate dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+.ds-gate dt{color:var(--text-2);font-weight:600}
+.ds-gate dd{margin:0}
+.ds-gate .me{font-size:11.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);border:1px solid var(--primary-border);padding:0 6px;border-radius:var(--r-sm);margin-left:6px}
+.ds-gate .sent{font-size:13px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.ds-cite{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:var(--r-pill);border:1px solid var(--cite-border);background:var(--cite-bg);color:var(--cite-fg);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ds-cite:hover{border-color:var(--cite-fg)}
+.ds-cite .sec{font-family:var(--font-mono);font-size:11.5px}
+.ds-cite.unlinked{background:transparent;color:var(--block-fg);border:1px dashed var(--block-strong)}
+.ds-cite.edit::after{content:"편집";font-size:10.5px;padding:0 5px;margin-left:2px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--cite-border)}
+
+.ds-table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface)}
+.ds-table th,.ds-table td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+.ds-table thead th{font-size:12px;color:var(--text-2);background:var(--surface-2);font-weight:600;white-space:nowrap}
+.ds-table td.reason{color:var(--text-2);font-weight:600}
+.ds-table tr.hl td{background:var(--block-bg)}
+.ds-table tr:last-child td{border-bottom:0}
+.ds-table td.num,.ds-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
+
+/* =========================================================
+   앱 셸
+   ========================================================= */
+.topbar{position:sticky;top:0;z-index:40;height:56px;display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-6);background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.brand .mark{width:28px;height:28px;border-radius:7px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700;font-size:14px}
+.brand b{font-size:15px}
+.brand small{font-size:11.5px;color:var(--text-3);font-weight:500;margin-left:2px}
+.gnav{display:flex;gap:2px;margin-left:var(--sp-4)}
+.gnav button{font:inherit;font-size:13.5px;padding:7px 12px;border-radius:var(--r-md);background:none;border:0;color:var(--text-2);cursor:pointer}
+.gnav button:hover{background:var(--surface-2);color:var(--text)}
+.gnav button[aria-current="page"]{color:var(--primary);background:var(--primary-soft);font-weight:600}
+.gnav button[aria-disabled="true"]{color:var(--text-3);cursor:not-allowed;background:none}
+.spacer{flex:1}
+.theme-btn{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer}
+.user{position:relative}
+.user-btn{display:flex;align-items:center;gap:8px;font:inherit;padding:4px 8px 4px 4px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.user-btn .av{width:28px;height:28px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--text-2)}
+.user-btn .nm{font-size:13px;font-weight:600;text-align:left;line-height:1.2}
+.user-btn .nm small{display:block;font-size:11px;color:var(--text-3);font-weight:500}
+.menu{position:absolute;right:0;top:calc(100% + 6px);width:260px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:var(--sp-2);z-index:50}
+.menu .who{padding:var(--sp-3);border-bottom:1px solid var(--border);margin-bottom:var(--sp-2);font-size:13px}
+.menu .who b{display:block;font-size:14px}
+.menu button{display:block;width:100%;text-align:left;font:inherit;font-size:13.5px;padding:8px var(--sp-3);border:0;background:none;color:var(--text);border-radius:var(--r-md);cursor:pointer}
+.menu button:hover{background:var(--surface-2)}
+
+.page{max-width:1320px;margin:0 auto;padding:var(--sp-8) var(--sp-8) var(--sp-16)}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;margin-bottom:var(--sp-6)}
+.page-head h1{font-size:22px}
+.page-head p{margin:4px 0 0;color:var(--text-2)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-1)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.card-h h2{font-size:16px}
+.card-h .sub{font-size:12.5px;color:var(--text-3)}
+.card-b{padding:var(--sp-5)}
+.eyebrow{font-size:12px;font-weight:600;color:var(--primary);letter-spacing:.04em;margin-bottom:var(--sp-1)}
+
+/* 대시보드 — 비로그인 */
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--sp-6);align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-8);box-shadow:var(--shadow-1);margin-bottom:var(--sp-6)}
+.hero h1{font-size:28px;letter-spacing:-.01em;margin-bottom:var(--sp-3)}
+.hero p{color:var(--text-2);font-size:15px;line-height:1.7}
+.promise{display:grid;gap:var(--sp-2)}
+.promise div{display:grid;grid-template-columns:44px 1fr;gap:var(--sp-3);align-items:start;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg)}
+.promise .k{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-2);background:var(--surface-3);border-radius:var(--r-sm);text-align:center;padding:2px 0}
+.promise b{display:block;font-size:13.5px}
+.promise span{font-size:12.5px;color:var(--text-3)}
+.feat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4)}
+.feat{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5);position:relative}
+.feat.scope{border:2px solid var(--primary)}
+.feat .top{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.feat .uc{font-family:var(--font-mono);font-size:12px;font-weight:700;padding:1px 7px;border-radius:var(--r-sm);background:var(--surface-3);color:var(--text-2)}
+.feat .scr{font-family:var(--font-mono);font-size:11.5px;color:var(--text-3);margin-left:auto}
+.feat h3{font-size:16px}
+.feat p{font-size:13.5px;color:var(--text-2);margin:0;flex:1}
+.feat .role{font-size:12.5px;color:var(--text-3)}
+.feat .ft{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);border-top:1px solid var(--border);padding-top:var(--sp-3);margin-top:var(--sp-1);flex-wrap:wrap}
+.feat .ft .why{font-size:12.5px;color:var(--text-3)}
+.flow{display:flex;align-items:stretch;gap:var(--sp-2);flex-wrap:wrap}
+.flow .p{flex:1;min-width:150px;border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3);background:var(--bg)}
+.flow .p b{display:block;font-size:13px}
+.flow .p span{font-size:12px;color:var(--text-3)}
+.flow .p .id{font-family:var(--font-mono);font-size:11.5px;color:var(--text-2);font-weight:700}
+.flow .p.on{border-color:var(--primary);background:var(--primary-soft)}
+.flow .ar{align-self:center;color:var(--text-3);font-size:13px}
+.flow .par{display:grid;gap:var(--sp-2);flex:1;min-width:150px}
+
+/* 대시보드 — 로그인 */
+.dash{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--sp-6);align-items:start}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-6)}
+.tile{font:inherit;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow-1);color:var(--text)}
+.tile:hover{border-color:var(--border-strong)}
+.tile[aria-pressed="true"]{border-color:var(--primary);outline:1px solid var(--primary)}
+.tile .lb{font-size:12.5px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.tile .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px}
+.tile .v small{font-size:13px;font-weight:500;color:var(--text-3);margin-left:2px}
+.req{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--sp-3);align-items:center;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.req:last-child{border-bottom:0}
+.req .t{font-weight:600;font-size:14px}
+.req .d{font-size:12.5px;color:var(--text-3)}
+.filters{display:flex;gap:4px;flex-wrap:wrap}
+.filters button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
+.side .card+.card{margin-top:var(--sp-4)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:13px}
+.kv span:nth-child(odd){color:var(--text-2)}
+.rules{margin:0;padding-left:18px;font-size:13px;color:var(--text-2)}
+.rules li{margin-bottom:6px}
+.rules b{color:var(--text)}
+.empty{padding:var(--sp-8);text-align:center;color:var(--text-3);font-size:13.5px}
+
+/* 저작 화면 (S2) */
+.ed-head{position:sticky;top:56px;z-index:30;background:var(--surface);border-bottom:1px solid var(--border)}
+.ed-head-in{max-width:1320px;margin:0 auto;padding:var(--sp-3) var(--sp-8);display:flex;flex-direction:column;gap:var(--sp-2)}
+.crumb{font-size:12.5px;color:var(--text-3);display:flex;gap:6px;align-items:center}
+.crumb button{font:inherit;background:none;border:0;padding:0;color:var(--primary);cursor:pointer}
+.ed-title{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.ed-title h1{font-size:18px}
+.ed-title .ver{font-family:var(--font-mono);font-size:12px;color:var(--text-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:1px 7px}
+.ed-title .rail-wrap{margin-left:auto}
+.ed{max-width:1320px;margin:0 auto;padding:var(--sp-6) var(--sp-8) 120px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--sp-6);align-items:start}
+.sec{scroll-margin-top:150px}
+.sec + .sec{margin-top:var(--sp-6)}
+.sec-h{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.sec-h .no{width:24px;height:24px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--text-2);flex:none}
+.sec-h h2{font-size:16px}
+.sec-h .ipo{font-family:var(--font-mono);font-size:11.5px;color:var(--text-3)}
+.sec-h .act{margin-left:auto;display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.sec-b{padding:var(--sp-5)}
+.sec-b > * + *{margin-top:var(--sp-4)}
+
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--sp-2)}
+.cand{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);cursor:pointer;font-size:14px}
+.cand:hover{border-color:var(--border-strong)}
+.cand.on{border-color:var(--primary);background:var(--primary-soft)}
+.cand input{accent-color:var(--primary);width:16px;height:16px;flex:none}
+.cand .use{margin-left:auto;font-size:11.5px;color:var(--text-3)}
+.cand.locked{cursor:not-allowed}
+.countline{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;font-size:13.5px}
+.countline b{font-variant-numeric:tabular-nums}
+.add-row{display:flex;gap:var(--sp-2);max-width:420px}
+
+.mission + .mission{margin-top:var(--sp-5)}
+.mission-h{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.mission-h b{font-size:14px}
+.step-edit td{background:var(--bg)!important;padding:var(--sp-4) var(--sp-5)!important}
+.se-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--sp-4)}
+.choices{display:grid;gap:var(--sp-2)}
+.choice{display:grid;grid-template-columns:28px minmax(0,1fr) 180px auto;gap:var(--sp-2);align-items:center}
+.choice .k{font-family:var(--font-mono);font-size:12px;color:var(--text-3);text-align:center}
+.choice.dangling .ds-select{border-color:var(--wait-border);background:var(--wait-bg)}
+.preview{border:1px dashed var(--border-strong);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);background:var(--bg);font-size:13px}
+.preview h4{font-size:12.5px;color:var(--text-3);font-weight:600;margin-bottom:6px}
+.preview ul{list-style:none;margin:0;padding:0}
+.preview li.st{margin-top:6px;font-weight:600}
+.preview li.st:first-child{margin-top:0}
+.preview li.ch{padding-left:18px;color:var(--text-2);font-family:var(--font-sans)}
+.preview li.ch::before{content:"└ ";color:var(--text-3);font-family:var(--font-mono)}
+.preview .dg{color:var(--wait-fg);font-weight:600}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--r-sm);font-size:11.5px;font-weight:600;background:var(--surface-3);color:var(--text-2)}
+.typepill{font-size:12px;color:var(--text-2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+.ans-card{border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.ans-card + .ans-card{margin-top:var(--sp-3)}
+.ans-card .h{display:flex;align-items:center;gap:var(--sp-2);padding:10px var(--sp-4);border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--surface-2);border-radius:var(--r-md) var(--r-md) 0 0}
+.ans-card .h b{font-size:13.5px}
+.ans-card .h .r{margin-left:auto;display:flex;gap:6px}
+.ans-card .b{padding:var(--sp-4);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-4)}
+.rub{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:var(--sp-2)}
+.exc{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:var(--sp-2);align-items:start}
+.exc + .exc{margin-top:var(--sp-2)}
+
+.history{display:grid;gap:6px}
+.history .row{display:flex;align-items:center;gap:var(--sp-3);font-size:13px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.history .row.cur{border-color:var(--primary)}
+.history .row .v{font-family:var(--font-mono);font-weight:700;width:34px}
+.history .row .m{color:var(--text-3);margin-left:auto;font-size:12.5px}
+
+.notice{display:flex;gap:var(--sp-3);align-items:flex-start;flex-wrap:wrap;border:1px solid var(--done-border);border-left:4px solid var(--text-2);background:var(--done-bg);border-radius:var(--r-md);padding:var(--sp-4) var(--sp-5)}
+.notice .tx{flex:1;min-width:240px}
+.notice b{display:block;font-size:14.5px;margin-bottom:2px}
+.notice span{font-size:13px;color:var(--text-2)}
+.notice.info{border-left-color:var(--primary);background:var(--primary-soft);border-color:var(--primary-border)}
+
+/* 게시 점검 패널 (병합 박스형) */
+.checks{position:sticky;top:156px}
+.checks .card-h h2{font-size:15px}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px var(--sp-5);border-bottom:1px solid var(--border);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;font:inherit;color:var(--text)}
+.chk:hover{background:var(--surface-2)}
+.chk:last-child{border-bottom:0}
+.chk .t{font-size:13.5px;font-weight:600}
+.chk .d{grid-column:1 / -1;font-size:12.5px;color:var(--text-3)}
+.chk-sum{padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);font-size:13px}
+.chk-sum b{font-size:14px;display:block;margin-bottom:2px}
+.chk-legend{padding:var(--sp-3) var(--sp-5);font-size:11.5px;color:var(--text-3);border-top:1px solid var(--border)}
+
+.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:35;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--border)}
+.actionbar-in{max-width:1320px;margin:0 auto;padding:var(--sp-3) var(--sp-8);display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.savestate{font-size:12.5px;color:var(--text-3)}
+.savestate.dirty{color:var(--wait-fg);font-weight:600}
+
+/* 대화상자·드로어 */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:60}
+.dialog{position:fixed;z-index:61;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-3)}
+.dialog header{padding:var(--sp-5) var(--sp-6) var(--sp-3)}
+.dialog header h2{font-size:18px}
+.dialog header p{margin:6px 0 0;color:var(--text-2);font-size:13.5px}
+.dialog .db{padding:0 var(--sp-6) var(--sp-5);display:grid;gap:var(--sp-4)}
+.dialog footer{display:flex;justify-content:flex-end;gap:var(--sp-2);padding:var(--sp-4) var(--sp-6);border-top:1px solid var(--border);background:var(--surface-2);border-radius:0 0 var(--r-lg) var(--r-lg);flex-wrap:wrap}
+.jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.job{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);cursor:pointer}
+.job input{accent-color:var(--primary)}
+.job.on{border-color:var(--primary);background:var(--primary-soft)}
+.job b{font-size:14px}
+.job span{font-size:12px;color:var(--text-3)}
+.sso-box{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-4);background:var(--bg);display:grid;gap:var(--sp-3)}
+.sso-box .acc{display:flex;justify-content:space-between;font-size:13px}
+.demo-box{border:1px dashed var(--border-strong);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);font-size:12.5px;color:var(--text-2)}
+.demo-box b{font-size:12px;color:var(--text-3);display:block;margin-bottom:4px}
+.waiting{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3)}
+.waiting .pulse{width:8px;height:8px;border-radius:50%;background:var(--text-3);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--surface);z-index:61;box-shadow:var(--shadow-3);display:flex;flex-direction:column;border-left:1px solid var(--border);animation:slidein var(--dur-base) ease}
+@keyframes slidein{from{transform:translateX(100%)}to{transform:none}}
+.drawer header{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.drawer header h2{font-size:16px}
+.drawer header p{margin:2px 0 0;font-size:12.5px;color:var(--text-3)}
+.drawer .tools{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:var(--sp-2);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border)}
+.drawer .body{padding:var(--sp-4) var(--sp-5);overflow:auto;flex:1;display:grid;gap:var(--sp-3);align-content:start}
+.drawer footer{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--border);font-size:12.5px;color:var(--text-3)}
+.cl{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);background:var(--surface)}
+.cl.on{border-color:var(--cite-fg);background:var(--cite-bg)}
+.cl .h{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:6px;flex-wrap:wrap}
+.cl .h .code{font-family:var(--font-mono);font-weight:700;font-size:13px;color:var(--cite-fg)}
+.cl .h .doc{font-size:12.5px;color:var(--text-3)}
+.cl .h .ds-btn{margin-left:auto}
+.cl p{font-size:13.5px;line-height:1.7;margin:0}
+.cl mark{background:var(--wait-bg);color:inherit;padding:0 1px}
+
+/* 화면 명세 */
+.spec h2{font-size:20px;margin:var(--sp-10) 0 var(--sp-2)}
+.spec h2:first-of-type{margin-top:0}
+.spec .lead{color:var(--text-2);max-width:820px;margin-bottom:var(--sp-4)}
+.spec h3{font-size:15px;margin:var(--sp-6) 0 var(--sp-2)}
+.spec table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+.spec table.t th,.spec table.t td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.spec table.t thead th{background:var(--surface-2);font-size:12px;color:var(--text-2);font-weight:600;white-space:nowrap}
+.spec table.t tr:last-child td{border-bottom:0}
+.spec td.id{font-family:var(--font-mono);font-weight:700;white-space:nowrap}
+.spec .src{font-size:12.5px;color:var(--text-3)}
+.spec-toc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:var(--sp-6)}
+.spec-toc a{font-size:12.5px;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);text-decoration:none;color:var(--text-2)}
+.diagram{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);overflow-x:auto}
+.diagram svg{display:block;min-width:820px;width:100%;height:auto}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media (max-width: 1100px){
+  .ed,.dash{grid-template-columns:minmax(0,1fr)}
+  .checks{position:static}
+  .feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .ed-title .rail-wrap{margin-left:0;width:100%}
+}
+@media (max-width: 760px){
+  .topbar{padding:0 var(--sp-4);gap:var(--sp-2)}
+  .gnav{display:none}
+  .brand small,.user-btn .nm small{display:none}
+  .theme-btn{display:none}
+  .page{padding:var(--sp-5) var(--sp-4) var(--sp-12)}
+  .ed{padding:var(--sp-4) var(--sp-4) 160px}
+  .ed-head-in,.actionbar-in{padding:var(--sp-3) var(--sp-4)}
+  .hero{padding:var(--sp-5)}
+  .hero h1{font-size:22px}
+  .feat-grid,.tiles,.jobs{grid-template-columns:minmax(0,1fr)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .se-grid,.ans-card .b,.exc{grid-template-columns:minmax(0,1fr)}
+  .choice{grid-template-columns:24px minmax(0,1fr)}
+  .choice .ds-select,.choice .ds-btn{grid-column:2}
+  .ds-gate dl{grid-template-columns:minmax(0,1fr)}
+  .ds-rail li + li{margin-left:0}
+  .ds-rail li + li::before{display:none}
+  .drawer .tools{grid-template-columns:minmax(0,1fr)}
+  .req{grid-template-columns:minmax(0,1fr)}
+  html{scroll-padding-top:200px}
+}
+/* ↑ UC_01 화면과 동일한 SD_05 토큰·컴포넌트·셸 */
+/* =========================================================
+   UC3 추가 — SD_05 §9 화면 패턴(S4)과 동일한 클래스
+   ========================================================= */
+.ds-synth{display:inline-flex;align-items:center;gap:6px}
+.ds-synth .mk{font-family:var(--font-sans);font-size:11px;font-weight:700;padding:1px 6px;border-radius:var(--r-sm);border:1px dashed var(--border-strong);color:var(--text-2)}
+.ds-sup{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:var(--r-sm);font-size:11px;font-weight:700;font-family:var(--font-mono);background:var(--cite-bg);color:var(--cite-fg);border:1px solid var(--cite-border);cursor:pointer;vertical-align:2px;margin:0 1px}
+.ds-gate.wall{border-left-style:double;border-left-width:6px}
+
+.s4{max-width:1440px;margin:0 auto;padding:var(--sp-5) var(--sp-6) 110px}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--sp-4);align-items:start}
+.clone{border:2px dashed var(--clone-frame);border-radius:var(--r-md) var(--r-md) 0 0;position:relative;padding:28px 0 0;background:#E9EBEE}
+.clone .clabel{position:absolute;top:0;left:0;right:0;height:22px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--clone-label-bg);color:var(--clone-label-fg);font-size:11.5px;font-weight:600}
+/* 클론 내부: 실제 프로그램 화면 재현 — 시뮬레이터 토큰을 쓰지 않는다 (U5 · BR-OB-04) */
+.legacy{font-family:"Malgun Gothic","Apple SD Gothic Neo",Dotum,sans-serif;font-size:12px;color:#000;background:#F0F0F0;margin:0 8px 8px;border:1px solid #8C8C8C;color-scheme:light}
+.legacy .lt{background:linear-gradient(#5B7DB1,#3E5F94);color:#fff;font-weight:700;padding:3px 8px;font-size:12px;display:flex;justify-content:space-between}
+.legacy .menu-l{display:flex;gap:2px;background:#DCDCDC;border-bottom:1px solid #A0A0A0;padding:2px 4px}
+.legacy .menu-l span{padding:1px 8px;font-size:11.5px}
+.legacy .menu-l span.on{background:#fff;border:1px solid #8C8C8C;border-bottom:0}
+.legacy table{border-collapse:collapse;width:100%}
+.legacy td{border:1px solid #B5B5B5;padding:3px 6px;background:#fff;color:#000}
+.legacy td.k{background:#DDE5F0;width:110px;font-weight:700}
+.legacy td.req::after{content:" *";color:#C00}
+.legacy input{font:inherit;font-size:12px;border:1px solid #7F9DB9;padding:1px 3px;width:150px;background:#fff;color:#000}
+.legacy input.err{background:#FFFFE1;border-color:#C00}
+.legacy input[readonly]{background:#EFEFEF}
+.legacy .emsg{color:#C00;font-size:11.5px;padding:3px 6px;background:#fff;border-top:1px solid #B5B5B5}
+.legacy .lbar{padding:4px 6px;text-align:right;background:#E4E4E4;border-top:1px solid #B5B5B5}
+.legacy button{font:inherit;font-size:12px;padding:1px 10px;border:1px solid #707070;background:linear-gradient(#FDFDFD,#DCDCDC);color:#000}
+.legacy .sb{display:flex;justify-content:space-between;padding:2px 6px;background:#D4D0C8;border-top:1px solid #A0A0A0;font-size:11px;color:#333}
+.legacy .mono-l{font-family:Consolas,monospace}
+.legacy .mk-l{font-size:10px;border:1px dashed #888;padding:0 4px;margin-left:4px;color:#444}
+.below-clone{padding:var(--sp-4);background:var(--surface);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--r-md) var(--r-md);display:grid;gap:var(--sp-3)}
+.below-clone .q{font-size:13px;font-weight:600;color:var(--text-2)}
+.choice-list{display:grid;gap:6px}
+.choice-opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);cursor:pointer;font-size:14px;background:var(--surface)}
+.choice-opt:hover{border-color:var(--border-strong)}
+.choice-opt.on{border-color:var(--primary);background:var(--primary-soft)}
+.choice-opt input{accent-color:var(--primary);width:16px;height:16px}
+.stepbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px}
+.stepchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);color:var(--text-2)}
+.stepchip.done{background:var(--done-bg);border-color:var(--done-border);color:var(--done-fg)}
+.stepchip.cur{border-color:var(--primary);color:var(--primary);font-weight:600}
+.stepchip.todo{border-style:dashed;color:var(--text-3)}
+.stepchip .mono{font-weight:700}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);display:flex;flex-direction:column;position:sticky;top:150px;max-height:calc(100vh - 170px)}
+.panel .ph{display:flex;align-items:center;gap:8px;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.panel .ph .av{width:24px;height:24px;border-radius:6px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid var(--primary-border)}
+.panel .ph b{font-size:14px}
+.panel .ph .sub{font-size:12px;color:var(--text-3);margin-left:auto}
+.panel .pb{padding:var(--sp-4);display:grid;gap:var(--sp-3);overflow:auto;flex:1;align-content:start}
+.panel .msg{font-size:14px;line-height:1.75}
+.panel .msg h5{margin:0 0 4px;font-size:12.5px;color:var(--text-3);font-weight:600}
+.panel .msg .na{margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)}
+.panel .msg.q{background:var(--surface-2);border-radius:var(--r-md);padding:8px 12px;justify-self:end;max-width:90%;font-size:13.5px}
+.panel .clause-inline{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-3);font-size:13.5px;line-height:1.7}
+.panel .clause-inline .cap{font-size:11.5px;color:var(--text-3);margin-bottom:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.panel .pf{display:flex;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--border)}
+.panel .hist{border-top:1px solid var(--border);padding-top:var(--sp-3)}
+.panel .hist summary{cursor:pointer;font-size:12.5px;color:var(--text-2);font-weight:600}
+.okline{font-size:13px;font-weight:600;color:var(--done-fg);display:flex;gap:6px;align-items:center}
+.globalbar{background:var(--block-strong);color:#fff;font-size:13.5px;padding:8px var(--sp-5);display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center;border-radius:var(--r-md);margin-bottom:var(--sp-4)}
+.globalbar .mono{background:rgba(255,255,255,.18);padding:0 6px;border-radius:var(--r-sm)}
+.broken{padding:var(--sp-8) var(--sp-5);text-align:center;background:var(--surface);color:var(--text-2);margin:0 8px 8px;border:1px solid var(--border)}
+
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4)}
+.plan .card{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-5)}
+.plan .top{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap}
+.plan h3{font-size:16px}
+.plan .meta{font-size:12.5px;color:var(--text-3)}
+.plan .ft{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);border-top:1px solid var(--border);padding-top:var(--sp-3);margin-top:auto;flex-wrap:wrap}
+.resume{display:flex;gap:var(--sp-4);align-items:center;flex-wrap:wrap;padding:var(--sp-5);border:1px solid var(--primary-border);background:var(--primary-soft);border-radius:var(--r-lg);margin-bottom:var(--sp-6)}
+.resume .tx{flex:1;min-width:240px}
+.resume b{display:block;font-size:15px}
+.resume span{font-size:13px;color:var(--text-2)}
+.score{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.res-wrap{max-width:980px;margin:0 auto;padding:var(--sp-6) var(--sp-6) var(--sp-16)}
+.res-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
+.res-sum div{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4)}
+.res-sum b{display:block;font-size:12px;color:var(--text-3);font-weight:500}
+.res-sum span{font-size:20px;font-weight:700}
+@media (max-width: 1100px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .panel{position:static;max-height:none}
+}
+@media (max-width: 760px){
+  .s4,.res-wrap{padding:var(--sp-4) var(--sp-4) 160px}
+  .res-sum{grid-template-columns:minmax(0,1fr)}
+  .legacy td.k{width:84px}
+  .legacy input{width:120px}
+}
+/* ↑ UC_03 S4 패턴 클래스 그대로 */
+
+/* =========================================================
+   UC4 추가 — 디지털 사수 패널 확장
+   ========================================================= */
+.split.uc4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.panel .ph .chipline{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:4px}
+.turn{border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);display:grid;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
+.turn.mine{background:var(--surface-2);border-color:transparent;justify-self:end;max-width:88%;padding:8px 12px}
+.turn .th{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--text-3)}
+.turn .th .no{font-family:var(--font-mono);font-weight:700;color:var(--text-2)}
+.turn .th .t{margin-left:auto;font-family:var(--font-mono)}
+.turn h5{margin:0 0 4px;font-size:12.5px;color:var(--text-3);font-weight:600}
+.turn .body{font-size:14px;line-height:1.75}
+.turn .body ul{margin:4px 0 0;padding-left:18px}
+.turn details summary{cursor:pointer;font-size:12.5px;color:var(--text-2);font-weight:600}
+.phases{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.phases li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:baseline}
+.phases .ps{font-size:11px;font-weight:700;text-align:center;border-radius:var(--r-sm);padding:1px 0;border:1px solid var(--border);color:var(--text-3)}
+.phases li.done .ps{background:var(--done-bg);color:var(--done-fg);border-color:var(--done-border)}
+.phases li.cur .ps{background:var(--primary-soft);color:var(--primary);border-color:var(--primary-border)}
+.phases li.cur span:last-child{font-weight:600}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;padding:0 var(--sp-4) var(--sp-2)}
+.sugg button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer}
+.sugg button:hover{border-color:var(--primary);color:var(--primary)}
+.pf .cnt{font-size:11px;color:var(--text-3);align-self:center;white-space:nowrap}
+.pf textarea{min-height:40px;max-height:120px}
+.hint{font-size:12.5px;color:var(--text-2);background:var(--surface-2);border-radius:var(--r-md);padding:8px 10px}
+.fbtbl td .tag{margin-right:4px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:var(--sp-4)}
+.gallery .g{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--bg);overflow:hidden}
+.gallery .g header{padding:10px var(--sp-4);border-bottom:1px solid var(--border);background:var(--surface);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gallery .g header b{font-size:13.5px}
+.gallery .g header code{margin-left:auto}
+.gallery .g .in{padding:var(--sp-4);display:grid;gap:var(--sp-3)}
+.howto{display:grid;gap:var(--sp-2);counter-reset:h}
+.howto div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:var(--sp-2);font-size:13px;counter-increment:h}
+.howto div::before{content:counter(h);width:22px;height:22px;border-radius:50%;background:var(--surface-3);display:grid;place-items:center;font-size:11.5px;font-weight:700;color:var(--text-2)}
+@media (max-width: 1100px){ .split.uc4{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="brand" type="button" data-nav="dashboard" aria-label="대시보드로 이동">
+    <span class="mark" aria-hidden="true">사</span><b>디지털 사수</b><small>온보딩 시뮬레이터 (가칭)</small>
+  </button>
+  <nav class="gnav" aria-label="주 메뉴" id="gnav"></nav>
+  <div class="spacer"></div>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="테마 전환">테마: 자동</button>
+  <div id="authSlot"></div>
+</header>
+
+<main id="app"></main>
+
+<!-- ============ 화면 명세 ============ -->
+<div class="page spec" id="specView" hidden>
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">UC_04 · 화면 설계</div>
+      <h1>UC4 디지털 사수 교정 피드백 — 화면 명세</h1>
+      <p>디지털 사수 패널의 구성, 판정별 표시 규칙, 대화 흐름, 데이터 바인딩, 상태 카탈로그입니다.</p>
+    </div>
+    <button class="ds-btn primary" type="button" data-nav="dashboard">프로토타입 보기</button>
+  </div>
+  <nav class="spec-toc" aria-label="명세 목차">
+    <a href="#sp1">1. 화면 구성</a><a href="#sp2">2. 패널 해부도</a><a href="#sp3">3. UC 흐름 대응</a><a href="#sp4">4. 판정·표시 규칙</a><a href="#sp5">5. 상태 카탈로그</a><a href="#sp6">6. 데이터 바인딩</a><a href="#sp7">7. UX 결정</a><a href="#sp8">8. 스타일가이드 적용</a><a href="#sp9">9. 미해결</a>
+  </nav>
+
+  <h2 id="sp1">1. 화면 구성</h2>
+  <p class="lead">UC4는 UC3에 «include»되어 별도 화면 없이 <b>S4 모의 실습 화면의 오른쪽 패널</b>로 실현됩니다(SD_02 §8). 이 문서는 패널을 넓혀 판정 상태 전부를 다루고, 왼쪽 클론 영역은 UC3 화면 설계와 같은 것을 축소해 씁니다. 신입사원 작업 목록에는 지난 피드백을 다시 볼 수 있는 이력을 더했습니다.</p>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>ID</th><th>화면 / 요소</th><th>종류</th><th>역할</th><th>SD_02 대응</th></tr></thead>
+    <tbody>
+      <tr><td class="id">D0 · L1</td><td>초기 대시보드 · SSO 로그인</td><td>페이지 · 대화상자</td><td>UC_01~03과 공통. UC4 카드 강조</td><td>S0 진입</td></tr>
+      <tr><td class="id">S0-T</td><td>내 실습 — 디지털 사수 피드백 이력</td><td>페이지</td><td>이어서 하기, 최근 피드백 이력(판정별 표시), 디지털 사수 이용 안내</td><td>S0 신입사원 작업 목록 [추론 — 이력 표 추가]</td></tr>
+      <tr><td class="id">S4</td><td>모의 실습 (1 : 1 분할)</td><td>페이지</td><td>왼쪽 클론 영역(UC3), 오른쪽 디지털 사수 패널(UC4)</td><td>S4</td></tr>
+      <tr><td class="id">P-DS</td><td>디지털 사수 패널</td><td>패널</td><td>머리 · 대화 기록(턴) · 분석 진행 표시 · 추천 질문 · 질문 입력</td><td>S4 우측 · C2 C형 · C3</td></tr>
+      <tr><td class="id">C3-R</td><td>근거 조문 드로어</td><td>드로어</td><td>조문 원문 · 연결 단계 · 판 (읽기 전용)</td><td>C3 읽기형</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp2">2. 패널 해부도</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>영역</th><th>내용</th><th>규칙</th></tr></thead>
+    <tbody>
+      <tr><td class="id">머리</td><td>"디지털 사수", 대상 단계(번호·업무), 이 단계의 연결 조문 칩, 대화 턴 수</td><td>연결 조문은 대화가 없을 때도 보인다 — 근거는 항상 한 번의 클릭 거리(U3)</td></tr>
+      <tr><td class="id">분석 진행</td><td>① 제출 내용·연결 조문 수집 ② 조문 매칭 조건으로 분석 요청 ③ 인용 조문 검증</td><td>UC4 기본흐름 1~3을 그대로 단계 표시. 각 단계에 "완료·진행 중·대기" 글자. <code>role="status"</code></td></tr>
+      <tr><td class="id">턴 (응답)</td><td>턴 번호 · 종류(제출 분석 / 추가 질문 / 재분석) · 시각 · 본문</td><td>판정이 <code>matched</code>일 때만 가이드·지침 본문을 렌더링. 그 밖에는 대체 출력</td></tr>
+      <tr><td class="id">교정 가이드</td><td>무엇이 틀렸고 왜인지. 문장 끝 번호 표식(C3)</td><td>번호 표식이 없는 문장은 두지 않는다. 정답이면 영역 자체가 없음(A1)</td></tr>
+      <tr><td class="id">다음 행동</td><td>지금 해야 할 일 한 문장</td><td>정답·오답 모두 표시</td></tr>
+      <tr><td class="id">근거 조문</td><td>인용 조문 칩 + 원문 펼치기</td><td>인용 조문은 반드시 연결 조문 안에 있음(G5 통과분만 표시)</td></tr>
+      <tr><td class="id">G5 블록</td><td>C2 C형: 사유 · 해제 주체(피드백 엔진) · 재분석 요청</td><td>응답 자리에만 표시, 아래에 조문 원문 대체, "교정 가이드 보기" C4</td></tr>
+      <tr><td class="id">지연 안내</td><td>대기 → 원문 대체 + 다시 분석 요청</td><td>게이트가 아니므로 C2를 쓰지 않는다(SD_02 §11 규칙 5)</td></tr>
+      <tr><td class="id">추천 질문 · 입력</td><td>단계별 추천 질문 칩, 질문 입력(최대 4,000자), 질문 보내기</td><td>분석 중에는 보내기 C4. 단계를 제출하기 전에는 입력 잠금</td></tr>
+      <tr><td class="id">이전 단계</td><td>지난 단계의 최종 판정 요약</td><td>펼치기(details)로 접어 둔다</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp3">3. UC4 흐름 → 화면 대응</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>UC 흐름</th><th>시스템 행위</th><th>패널 표현</th><th>데이터</th></tr></thead>
+    <tbody>
+      <tr><td class="id">기본 1</td><td>제출 내용·연결 조문 수집</td><td>분석 진행 ① 진행 중 · 턴 생성(종류 "제출 분석")</td><td><code>feedback_turn(turn_kind='submission')</code> · <code>step_clause_link</code></td></tr>
+      <tr><td class="id">기본 2</td><td>조문 매칭 제약 프롬프트로 LLM 요청</td><td>분석 진행 ②</td><td><code>requested_at</code></td></tr>
+      <tr><td class="id">기본 3</td><td>인용 조문 일치 검증</td><td>분석 진행 ③</td><td><code>feedback_citation</code> → <code>v_feedback_display.outcome</code></td></tr>
+      <tr><td class="id">기본 4</td><td>교정 가이드·근거 조문·다음 지침 표시</td><td>교정 가이드(번호 표식) + 다음 행동 + 근거 조문</td><td><code>guide_text_shown</code> · <code>next_action_shown</code></td></tr>
+      <tr><td class="id">기본 5</td><td>UC3 흐름 복귀</td><td>왼쪽 "다음 단계로" 활성 — 패널은 진행을 막지 않음</td><td>—</td></tr>
+      <tr><td class="id">A1</td><td>정답이면 교정 없이 조문·지침만</td><td>"교정 없음" 배지 + 다음 행동 + 근거 조문</td><td><code>is_correct=TRUE</code> · <code>guide_text IS NULL</code> (<code>chk_turn_correct</code>)</td></tr>
+      <tr><td class="id">A2</td><td>추가 질문 → 2~4 반복</td><td>내 질문 말풍선 → 분석 진행 ②③ → 답변 턴</td><td><code>turn_kind='question'</code> · <code>question_text</code> (<code>chk_turn_question</code>)</td></tr>
+      <tr><td class="id">E1</td><td>시간 초과 → 대기 안내 후 조문 원문</td><td>지연 안내 + 조문 원문 + 다시 분석 요청</td><td><code>timed_out=TRUE</code> · 본문 없음 (<code>chk_turn_timeout</code>) → <code>outcome='timeout'</code></td></tr>
+      <tr><td class="id">E2</td><td>인용 불일치 → 응답 미표시, 재요청 또는 원문</td><td>C2 G5 + 조문 원문 + 재분석 요청 보내기 + 교정 가이드 보기 C4</td><td><code>outcome='mismatch'</code> · <code>gate_event(G5, feedback_turn)</code> · 재분석 턴 <code>turn_kind='reanalysis'</code></td></tr>
+      <tr><td class="id">G4 연계</td><td>입력 오류가 남은 제출은 분석하지 않음</td><td>패널에 "입력 오류가 있어 분석할 수 없습니다" 안내</td><td><code>trg_feedback_bi</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp4">4. 판정·표시 규칙 (<code>v_feedback_display</code>, D-12)</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>outcome</th><th>판정 조건</th><th>표시</th><th>숨김</th><th>사용자 행동</th></tr></thead>
+    <tbody>
+      <tr><td class="id">waiting</td><td><code>responded_at IS NULL</code></td><td>분석 진행 3단계</td><td>—</td><td>질문 보내기 잠금</td></tr>
+      <tr><td class="id">matched</td><td>인용 1건 이상 · 모두 연결 조문 안</td><td>교정 가이드(오답) · 다음 행동 · 근거 조문</td><td>—</td><td>추가 질문, 다음 단계</td></tr>
+      <tr><td class="id">matched + 정답</td><td><code>is_correct=TRUE</code></td><td>"교정 없음" · 다음 행동 · 근거 조문</td><td>교정 가이드(없음)</td><td>추가 질문, 다음 단계</td></tr>
+      <tr><td class="id">mismatch</td><td>인용 0건 또는 연결 밖 인용</td><td>G5 블록 · 연결 조문 원문</td><td>가이드 · 지침 · 정답 여부 전부</td><td>재분석 요청, 다음 단계</td></tr>
+      <tr><td class="id">timeout</td><td><code>timed_out=TRUE</code></td><td>지연 안내 · 연결 조문 원문</td><td>(본문 없음)</td><td>다시 분석 요청, 다음 단계</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">mismatch 턴에서는 AI가 쓴 문장도, 엉뚱하게 인용한 조문 번호도 보여 주지 않습니다. 인용 원자료는 감사용으로만 <code>feedback_citation</code>에 남습니다(SD_03 §8-3).</p>
+
+  <h2 id="sp5">5. 상태 카탈로그</h2>
+  <p class="lead">프로토타입과 같은 렌더링 함수로 그린 패널 상태 전부입니다. 디자인·개발 검토 때 한눈에 비교하는 용도입니다.</p>
+  <div class="gallery" id="gallery"></div>
+
+  <h2 id="sp6">6. 데이터 바인딩</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>패널 요소</th><th>테이블 / 뷰</th><th>API (M09)</th></tr></thead>
+    <tbody>
+      <tr><td class="id">턴 목록</td><td><code>feedback_turn(turn_no, turn_kind, requested_at, responded_at)</code> · <code>uq_feedback_turn(attempt_id, turn_no)</code></td><td><code>GET /feedback/{id}</code></td></tr>
+      <tr><td class="id">판정 · 표시 본문</td><td><code>v_feedback_display(outcome, guide_text_shown, next_action_shown, is_correct_shown)</code></td><td><code>GET /feedback/{id}</code> (G5 판정 반영 표시본)</td></tr>
+      <tr><td class="id">인용 조문</td><td><code>feedback_citation</code> ⊆ <code>step_clause_link</code> · <code>sop_clause.clause_code / body</code></td><td>—</td></tr>
+      <tr><td class="id">연결 조문 · 대체 원문</td><td><code>step_clause_link</code> · <code>sop_clause.body</code> (M05)</td><td><code>GET /sop-clauses/{id}</code></td></tr>
+      <tr><td class="id">제출 분석 · 재분석 · 질문</td><td><code>feedback_turn(turn_kind)</code> · <code>question_text</code></td><td><code>POST /feedback/compose</code></td></tr>
+      <tr><td class="id">G5 기록</td><td><code>gate_event(G5, subject_type='feedback_turn')</code> · 재분석 matched 시 해제(<code>cleared_by NULL</code>)</td><td>—</td></tr>
+      <tr><td class="id">피드백 이력 (S0-T)</td><td><code>v_feedback_display</code> · <code>step_attempt</code> · <code>practice_run</code></td><td><code>GET /runs/{id}</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp7">7. 사용자 경험 결정</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>결정</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td>분석 진행을 3단계 글자로 보여 준다 (스피너만 두지 않음)</td><td>Intent [부정적 영향] 2 — 느린 응답이 불신의 원인. 무엇을 하는 중인지 보이면 기다림이 덜 불안하다</td></tr>
+      <tr><td>오답 피드백은 "교정 가이드 → 다음 행동 → 근거 조문" 순서</td><td>신입사원이 가장 먼저 알아야 하는 것은 무엇이 틀렸는지, 그다음 무엇을 할지, 마지막이 근거다</td></tr>
+      <tr><td>정답이면 "교정 없음" 배지와 다음 행동만</td><td>UC4 A1. 칭찬 문구·장식 없이 사실만 — 서비스 목소리 원칙(SD_05 §10)</td></tr>
+      <tr><td>G5·지연이어도 왼쪽 실습은 계속 진행 가능</td><td>U4 — 출력만 막는다. 조문 원문은 늘 남는다</td></tr>
+      <tr><td>"AI 답변은 틀릴 수 있음" 같은 면책 문구를 두지 않는다</td><td>SD_02 §1-1. 근거를 확인할 수 없으면 아예 표시하지 않는 것이 이 서비스의 방식</td></tr>
+      <tr><td>단계별 추천 질문 칩</td><td>신입사원은 무엇을 물어야 할지 모르는 경우가 많다. 질문을 단계 맥락에 묶어 연결 조문으로 답할 수 있게 유도한다 [추론]</td></tr>
+      <tr><td>연결 조문 밖 내용을 물으면 G5가 날 수 있음을 블록 아래에 한 줄로 안내</td><td>단계와 무관한 질문이 막혔을 때 사용자가 시스템 고장으로 오해하지 않게 한다 [추론]</td></tr>
+      <tr><td>분석 중에는 질문 보내기를 잠금</td><td>턴 순서(<code>turn_no</code>)가 섞이지 않게 하고, 답을 읽기 전에 질문이 쌓이지 않게 한다</td></tr>
+      <tr><td>이전 단계 피드백은 접어서 하단에</td><td>지금 단계에 집중하게 하되, 필요하면 돌아볼 수 있게 한다</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp8">8. 스타일가이드(SD_05) 적용 점검</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>항목</th><th>적용 위치</th><th>준수 내용</th></tr></thead>
+    <tbody>
+      <tr><td class="id">C2 C형</td><td>G5 블록</td><td>표준 문구 "근거 조문을 확인할 수 없어 AI 응답을 표시하지 않습니다", 해제 주체 "피드백 엔진 재요청", 닫기 없음</td></tr>
+      <tr><td class="id">C3</td><td>번호 표식 · 조문 칩 · 드로어</td><td>SD_05 C3 "문장 번호 표식" 변형 — Perplexity식 인용 문법(레퍼런스 C)</td></tr>
+      <tr><td class="id">C4</td><td>교정 가이드 보기 · 질문 보내기</td><td>사유 문구 = hover, 클릭 시 G5 블록·입력란으로 포커스</td></tr>
+      <tr><td class="id">상태 색</td><td>이력 배지</td><td>교정 없음(완료색) · 교정 가이드(점선) · G5(차단색) · 지연(대기색) — 3계열 유지</td></tr>
+      <tr><td class="id">모션</td><td>분석 진행</td><td>점 하나 점멸만, <code>prefers-reduced-motion</code>이면 정지</td></tr>
+      <tr><td class="id">금지</td><td>전체</td><td>면책 문구·토스트·아이콘 단독·이모지 없음</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="sp9">9. 미해결·확인 필요</h2>
+  <div class="tbl-wrap"><table class="t">
+    <thead><tr><th>#</th><th>항목</th><th>현재 처리</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>LLM 허용 응답 시간</td><td>시연에서 "지연"을 고르면 일정 시간 뒤 원문 대체</td><td>UC4 비고 · SD_03 §18-4</td></tr>
+      <tr><td>2</td><td>LLM 공급원 (외부 API / 사내 모델)</td><td>화면 표기 없음 — "디지털 사수"로만</td><td>UC4 보조액터 · SD_01 §11-12</td></tr>
+      <tr><td>3</td><td>외부 API일 때 프롬프트 반출 내용 보관 여부</td><td>화면 영향 없음, 호출 이력만</td><td>SD_03 §18-17</td></tr>
+      <tr><td>4</td><td>재분석 반복 한도 · 연속 G5 시 처리</td><td>한도 없이 재요청 가능</td><td>원천에 없음</td></tr>
+      <tr><td>5</td><td>추가 질문 범위·횟수 제한</td><td>제한 없음, 단계 맥락 안에서만 답변</td><td>UC4 A2</td></tr>
+      <tr><td>6</td><td>입력 폼 "정답" 판단 기준(완전 일치 / 허용 오차)</td><td>완전 일치로 시연</td><td>SD_03 D-14</td></tr>
+      <tr><td>7</td><td>피드백 이력을 S0에서 다시 보는 기능의 필요 여부</td><td>추가함 [추론]</td><td>SD_02 §4</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div id="overlay"></div>
+
+<script>
+(function(){
+'use strict';
+var root=document.documentElement;
+var $=function(s,el){return (el||document).querySelector(s);};
+var $$=function(s,el){return [].slice.call((el||document).querySelectorAll(s));};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function now(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function hm(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function won(n){return Number(n).toLocaleString('ko-KR');}
+function num(s){return Number(String(s).replace(/,/g,''));}
+
+var GATE_TEXT={G3:'사내 인증 시스템(SSO) 인증에 실패해 진입이 거부되었습니다',G4:'입력값이 검증 규칙을 위반해 단계를 제출할 수 없습니다',G5:'근거 조문을 확인할 수 없어 AI 응답을 표시하지 않습니다'};
+var ERR={'E-1001':'[E-1001] 필수 입력 항목입니다.','E-1042':'[E-1042] 근무일수는 숫자만 입력할 수 있습니다.','E-1043':'[E-1043] 근무일수는 0~31 사이로 입력하십시오.','E-1051':'[E-1051] 금액은 숫자와 쉼표(,)만 입력할 수 있습니다.'};
+var DOCS={1:'급여규정',2:'비과세 운영지침'};
+var CLAUSES={
+  12:{doc:1,code:'§12-3',body:'중도 입사자의 해당 월 급여는 월 급여액을 그 달의 일수로 나눈 금액에 실제 재직 일수를 곱하여 산정한다. 재직 일수는 입사일을 포함하여 해당 월 말일까지로 한다.'},
+  21:{doc:2,code:'§7-1',body:'식대는 월 한도 이내 금액에 한하여 비과세로 처리하며, 한도를 초과하는 금액은 과세 급여 항목으로 구분하여 입력한다.'}
+};
+function chip(id){var c=CLAUSES[id];return '<button class="ds-cite" type="button" data-clause="'+id+'">'+DOCS[c.doc]+' <span class="sec">'+c.code+'</span></button>';}
+function sup(n,id){return '<button class="ds-sup" type="button" data-clause="'+id+'" aria-label="근거 조문 '+n+' — '+DOCS[CLAUSES[id].doc]+' '+CLAUSES[id].code+'">'+n+'</button>';}
+var DATA={name:'김**',empno:'E-2026-****',hire:'2026-03-17',month:'2026-03',salary:3200000,meal:250000};
+
+/* 게시 시나리오 급여-01 v1 — UC_01·UC_03과 같은 구조 */
+var SC={code:'급여-01',title:'일할 계산',ver:1,dataset:'DS-0005',mission:1,steps:[
+  {id:101,no:1,task:'일할 계산',type:'branch',screen:'pay',clauses:[12],choices:[{id:1,label:'입사일 기준으로 일할 계산',next:102},{id:2,label:'월 전체 급여 지급',terminal:true}],correct:1,q:'이 대상자의 3월 급여는 어떻게 처리합니까?',
+    sugg:['중도 입사자는 왜 일할 계산하나요?','입사일도 근무 일수에 포함하나요?']},
+  {id:102,no:2,task:'일할 계산',type:'form',screen:'payform',clauses:[12],
+    fields:[{key:'hire',label:'입사일',pre:'2026-03-17',ro:true},{key:'days',label:'근무일수',kind:'days',ans:'15'},{key:'pay',label:'지급액',kind:'money',ans:'1,548,387'}],choices:[{id:3,label:'제출 후 다음',next:103}],
+    sugg:['근무 일수는 어떻게 세나요?','지급액 계산식을 알려 주세요','식대 비과세 한도는 얼마인가요?']},
+  {id:103,no:3,task:'비과세 적용',type:'branch',screen:'tax',clauses:[21],choices:[{id:4,label:'한도 내 금액만 비과세',terminal:true},{id:5,label:'식대 전액 비과세',terminal:true}],correct:4,q:'식대 250,000원은 어떻게 처리합니까?',
+    sugg:['한도를 넘는 금액은 어디에 입력하나요?','비과세와 과세는 무엇이 다른가요?']}
+]};
+function stepById(id){return SC.steps.find(function(s){return s.id===id;});}
+
+/* 피드백 문장 생성 (시연용 — 실제는 LLM 회신) */
+function compose(step,attempt){
+  var c=step.clauses[0];
+  if(step.type==='branch'){
+    var ok=attempt.choice===step.correct;
+    if(step.id===101) return ok?{correct:true,next:'다음 단계에서 근무 일수와 지급액을 입력하세요.',cites:[12]}
+      :{correct:false,guide:['월 전체 급여를 지급하면 입사 전 기간까지 지급하게 됩니다.','중도 입사자는 입사일부터 월 말일까지의 재직 일수만큼 일할 계산합니다'+sup(1,12)+'.'],next:'"입사일 기준으로 일할 계산"을 다시 선택해 제출하세요.',cites:[12]};
+    return ok?{correct:true,next:'미션을 최종 제출해 채점 결과를 확인하세요.',cites:[21]}
+      :{correct:false,guide:['식대 전액을 비과세로 처리하면 한도 초과분이 과세되지 않습니다.','식대는 월 한도 이내 금액만 비과세이고, 초과분은 과세 급여 항목으로 나눠 입력합니다'+sup(1,21)+'.'],next:'"한도 내 금액만 비과세"를 선택해 다시 제출하세요.',cites:[21]};
+  }
+  var bad=step.fields.filter(function(f){return !f.ro&&num(attempt.inputs[f.key])!==num(f.ans);});
+  if(!bad.length) return {correct:true,next:'"다음 단계로"를 눌러 비과세 항목 확인으로 진행하세요.',cites:[12]};
+  var g=[];
+  bad.forEach(function(f){
+    if(f.key==='days') g.push('입력한 근무일수 <b>'+esc(attempt.inputs.days)+'일</b>은 맞지 않습니다. 재직 일수는 입사일(3월 17일)을 포함해 월 말일(31일)까지 셉니다'+sup(1,12)+'.');
+    if(f.key==='pay') g.push('입력한 지급액 <b>'+esc(attempt.inputs.pay)+'원</b>은 계산식과 다릅니다. 지급액은 월 급여를 그 달의 일수(31일)로 나눈 뒤 재직 일수를 곱합니다'+sup(1,12)+'.');
+  });
+  return {correct:false,guide:g,next:'왼쪽 클론 화면에서 '+bad.map(function(f){return f.label;}).join('·')+'을(를) 고쳐 다시 제출하세요.',cites:[12]};
+}
+function answer(step,q){
+  if(/비과세|식대|한도/.test(q)&&step.clauses.indexOf(21)<0) return {mismatch:true};
+  if(/일수|세나|포함|15/.test(q)) return {text:'재직 일수는 입사일을 포함해 해당 월 말일까지 셉니다. 3월 17일 입사라면 17일부터 31일까지 15일입니다'+sup(1,step.clauses[0])+'.',cites:[step.clauses[0]]};
+  if(/계산|지급액|식/.test(q)&&step.clauses[0]===12) return {text:'지급액 = 월 급여 ÷ 그 달의 일수 × 재직 일수입니다. 이 화면의 월 급여 3,200,000원이면 3,200,000 ÷ 31 × 15로 계산합니다'+sup(1,12)+'.',cites:[12]};
+  if(step.clauses[0]===21) return {text:'한도 이내 금액만 비과세이고, 넘는 금액은 과세 급여 항목으로 나눠 입력합니다'+sup(1,21)+'.',cites:[21]};
+  return {text:'이 단계의 연결 조문 기준으로 답합니다. '+esc(CLAUSES[step.clauses[0]].body.split('.')[0])+'입니다'+sup(1,step.clauses[0])+'.',cites:[step.clauses[0]]};
+}
+
+/* ---------------- 상태 ---------------- */
+var S={auth:'anon',user:{name:'이**',title:'사원',dept:'인사급여팀',account:'***@***.kr',role:'신입사원',course:'2026 상반기 급여 과정'},view:'dashboard',ssoMode:'ok',g3Requested:false,fbMode:'matched'};
+var R={cur:102,path:[101,102],inputs:{},choice:{101:1},errors:{},showG4:false,g4Note:false,submitted:false,
+  turns:{101:[{no:1,kind:'submission',state:'matched',correct:true,next:'다음 단계에서 근무 일수와 지급액을 입력하세요.',cites:[12],at:'14:05'},
+              {no:2,kind:'question',q:'입사일도 근무 일수에 포함하나요?',state:'matched',text:'네. 재직 일수는 입사일을 포함해 해당 월 말일까지 셉니다'+sup(1,12)+'.',cites:[12],at:'14:06'}]},
+  attempts:{101:[{choice:1}]}};
+var history=[
+  {at:'2026-10-16 14:12',step:2,kind:'submission',state:'mismatch'},
+  {at:'2026-10-16 14:13',step:2,kind:'reanalysis',state:'matched',correct:false},
+  {at:'2026-10-16 14:20',step:3,kind:'submission',state:'timeout'},
+  {at:'2026-10-17 14:05',step:1,kind:'submission',state:'matched',correct:true},
+  {at:'2026-10-17 14:06',step:1,kind:'question',state:'matched'}
+];
+function lastAttempt(id){var a=R.attempts[id];return a&&a.length?a[a.length-1]:null;}
+function turnsOf(id){return R.turns[id]||(R.turns[id]=[]);}
+function busy(id){return turnsOf(id).some(function(t){return t.state==='waiting';});}
+
+/* ---------------- 테마 ---------------- */
+var modes=['auto','light','dark'],mlabel={auto:'자동',light:'라이트',dark:'다크'},mode='auto';
+try{mode=localStorage.getItem('uc04-theme')||'auto';}catch(e){}
+function applyTheme(){if(mode==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',mode);$('#themeBtn').textContent='테마: '+mlabel[mode];}
+$('#themeBtn').addEventListener('click',function(){mode=modes[(modes.indexOf(mode)+1)%3];try{localStorage.setItem('uc04-theme',mode);}catch(e){}applyTheme();});
+applyTheme();
+
+/* ---------------- 상단 바 ---------------- */
+function renderTop(){
+  var auth=S.auth==='ok';
+  var items=[['dashboard',auth?'내 실습':'대시보드'],['practice','실습 화면'],['spec','화면 명세']];
+  $('#gnav').innerHTML=items.map(function(it){
+    var cur=S.view===it[0], locked=it[0]==='practice'&&(!auth||R.submitted);
+    var why=!auth?'SSO 로그인 후 이용할 수 있습니다':'진행 중인 실습이 없습니다';
+    return '<button type="button" data-nav="'+it[0]+'"'+(cur?' aria-current="page"':'')+(locked?' aria-disabled="true" title="'+why+'"':'')+'>'+it[1]+'</button>';
+  }).join('');
+  $('#authSlot').innerHTML=!auth?'<button class="ds-btn primary" type="button" id="loginBtn" data-act="login">로그인</button>'
+    :'<div class="user"><button class="user-btn" type="button" data-act="usermenu" aria-haspopup="menu" aria-expanded="false"><span class="av" aria-hidden="true">이</span><span class="nm">'+esc(S.user.name)+' '+esc(S.user.title)+'<small>신입사원</small></span></button></div>';
+}
+
+/* ---------------- D0 ---------------- */
+var FEATURES=[
+  {uc:'UC1',scr:'S2',t:'직무별 분기형 시나리오 설계',d:'빈출 핵심 업무 3~5가지를 골라 분기형 시나리오 트리, SOP 조문 연결, 모범 답안, Rubric을 저작하고 게시합니다.',role:'현업 부서장 및 실무 전문가'},
+  {uc:'UC2',scr:'S1',t:'민감 데이터 마스킹·탑재',d:'업무 이력·에러 로그를 마스킹하거나 합성 데이터로 바꾼 뒤, 잔존 점검과 보안성 검토를 거쳐 탑재합니다.',role:'IT / 전산 시스템 관리 부서'},
+  {uc:'UC3',scr:'S4',t:'클론 샌드박스 모의 실습',d:'실제 업무 프로그램과 같은 화면과 검증 규칙으로 실습합니다. 실수해도 실제 업무에는 영향이 없고, 횟수 제한 없이 반복합니다.',role:'신입사원'},
+  {uc:'UC4',scr:'S4',t:'디지털 사수 교정 피드백',d:'단계를 제출하면 디지털 사수가 사규(SOP) 조문을 근거로 교정 가이드와 다음 행동을 알려 줍니다.',role:'신입사원',scope:true},
+  {uc:'UC5',scr:'S5',t:'미션 채점 결과 확인',d:'전문가가 등록한 Rubric으로 채점한 결과를 단계별 감점 사유·근거 조문과 함께 확인하고 이의를 제기합니다.',role:'신입사원'},
+  {uc:'UC6',scr:'S3·S6',t:'교육 성과 관리·수료 처리',d:'게시된 시나리오로 과정을 편성·배정하고, 실습 이력을 집계해 수료를 판정하고 수료증을 발급합니다.',role:'인사팀(HR) 및 교육 담당자'}
+];
+function renderAnon(){
+  return '<div class="page"><section class="hero" aria-labelledby="heroT"><div><div class="eyebrow">전임자 없이도, 첫날부터 실무처럼</div>'+
+    '<h1 id="heroT">옆자리 사수처럼, 그러나 늘 사규 조문을 근거로 알려 줍니다</h1>'+
+    '<p>단계를 제출하면 디지털 사수가 입력값과 선택을 사규 조문과 대조해 무엇이 틀렸는지, 다음에 무엇을 할지 알려 줍니다. 근거 조문을 확인할 수 없는 답변은 아예 보여 주지 않습니다.</p>'+
+    '<div class="ds-btnbar" style="margin-top:var(--sp-5)"><button class="ds-btn primary lg" type="button" data-act="login">사내 SSO로 로그인</button><span class="muted" style="font-size:13px">별도 회원가입·비밀번호가 없습니다</span></div></div>'+
+    '<div class="promise" aria-label="서비스 원칙">'+
+      '<div><span class="k">U3</span><p style="margin:0"><b>모든 피드백에 근거 조문</b><span>문장마다 번호를 누르면 조문 원문이 열립니다.</span></p></div>'+
+      '<div><span class="k">G5</span><p style="margin:0"><b>근거가 맞지 않으면 보여 주지 않습니다</b><span>대신 이 단계의 조문 원문을 보여 드립니다.</span></p></div>'+
+      '<div><span class="k">A2</span><p style="margin:0"><b>모르면 바로 질문</b><span>지금 단계에 대해 대화하듯 물어볼 수 있습니다.</span></p></div>'+
+    '</div></section>'+
+  '<section class="card" style="margin-bottom:var(--sp-6)" aria-labelledby="featT"><div class="card-h"><h2 id="featT">주요 기능</h2><span class="sub">로그인하면 내 역할에 맞는 기능만 열립니다</span></div><div class="card-b"><div class="feat-grid">'+FEATURES.map(function(f){
+    return '<article class="card feat'+(f.scope?' scope':'')+'" style="box-shadow:none"><div class="top"><span class="uc">'+f.uc+'</span>'+(f.scope?'<span class="ds-badge done">이 화면 설계 범위</span>':'')+'<span class="scr">'+f.scr+'</span></div><h3>'+f.t+'</h3><p>'+f.d+'</p><div class="role">사용자 · '+f.role+'</div>'+
+      '<div class="ft"><span class="why">SSO 로그인 필요</span><button class="ds-btn sm" type="button" aria-disabled="true" data-act="login-why" title="SSO 로그인 후 이용할 수 있습니다">열기</button></div></article>';
+  }).join('')+'</div></div></section>'+
+  '<section class="card" aria-labelledby="flowT"><div class="card-h"><h2 id="flowT">업무 흐름</h2><span class="sub">P0·P1 준비 단계를 거쳐 신입사원 한 명의 P2→P3→P4 흐름으로 이어집니다</span></div><div class="card-b"><div class="flow">'+
+    '<div class="par"><div class="p"><span class="id">P0</span><b>데이터 비식별 탑재</b><span>IT · UC2</span></div><div class="p"><span class="id">P1</span><b>시나리오 저작·게시</b><span>현업 전문가 · UC1</span></div></div><span class="ar" aria-hidden="true">→</span>'+
+    '<div class="p"><span class="id">P2</span><b>과정 편성·배정</b><span>HR · UC6</span></div><span class="ar" aria-hidden="true">→</span><div class="p on"><span class="id">P3</span><b>실습·피드백·채점</b><span>신입사원 · UC3~5 (반복)</span></div><span class="ar" aria-hidden="true">→</span>'+
+    '<div class="p"><span class="id">P4</span><b>성과 집계·수료</b><span>HR · UC6</span></div></div></div></section></div>';
+}
+
+/* ---------------- S0-T ---------------- */
+var KIND={submission:'제출 분석',question:'추가 질문',reanalysis:'재분석'};
+function outcomeBadge(h){
+  if(h.state==='mismatch') return '<span class="ds-badge block"><span class="gid">G5</span> 응답 차단 · 원문 대체</span>';
+  if(h.state==='timeout') return '<span class="ds-badge wait">지연 · 원문 대체</span>';
+  if(h.kind==='question') return '<span class="ds-badge done">답변</span>';
+  return h.correct?'<span class="ds-badge done">교정 없음</span>':'<span class="ds-badge draft">교정 가이드</span>';
+}
+function renderTrainee(){
+  var st=stepById(R.cur);
+  var h='<div class="page"><div class="page-head"><div><div class="eyebrow">S0 · 작업 목록 — 신입사원</div><h1>'+esc(S.user.name)+' 님의 실습</h1><p>'+esc(S.user.course)+' · 단계를 제출할 때마다 디지털 사수가 사규 조문을 근거로 교정해 드립니다.</p></div></div>';
+  if(!R.submitted) h+='<div class="resume"><div class="tx"><b>이어서 하기 — '+SC.code+' '+esc(SC.title)+'</b><span>미션 '+SC.mission+' · 단계 '+st.no+' ('+esc(st.task)+') · 디지털 사수 대화 '+Object.keys(R.turns).reduce(function(a,k){return a+R.turns[k].length;},0)+'턴</span></div><button class="ds-btn primary lg" type="button" data-nav="practice">이어서 하기</button></div>';
+  else h+='<div class="notice" style="margin-bottom:var(--sp-6)"><div class="tx"><b>미션을 제출했습니다 — '+SC.code+'</b><span>채점 결과 확인은 UC5 화면 설계에서 다룹니다.</span></div></div>';
+  h+='<div class="dash"><div><section class="card" aria-labelledby="fbT"><div class="card-h"><h2 id="fbT">디지털 사수 피드백 이력</h2><span class="sub">'+SC.code+' v'+SC.ver+' · 최근 순</span></div><div style="overflow-x:auto"><table class="ds-table fbtbl"><thead><tr><th>시각</th><th>단계</th><th>종류</th><th>결과</th></tr></thead><tbody>'+
+    history.slice().reverse().map(function(x){var s=SC.steps[x.step-1];return '<tr><td class="mono" style="font-size:12.5px">'+x.at+'</td><td>단계 '+x.step+' · '+esc(s.task)+'</td><td><span class="tag">'+KIND[x.kind]+'</span></td><td>'+outcomeBadge(x)+'</td></tr>';}).join('')+
+    '</tbody></table></div></section></div><aside class="side">'+
+    '<section class="card"><div class="card-h"><h2>디지털 사수는 이렇게 답합니다</h2></div><div class="card-b"><div class="howto">'+
+      '<div>제출한 입력값·선택과 이 단계에 연결된 사규 조문을 모읍니다.</div><div>조문을 근거로만 답하라는 조건을 붙여 분석을 요청합니다.</div><div>답변이 인용한 조문이 연결 조문과 맞는지 확인한 뒤에만 보여 줍니다.</div></div>'+
+      '<p class="muted" style="font-size:12.5px;margin:var(--sp-3) 0 0">확인이 안 되면 답변 대신 조문 원문을 보여 드립니다. 실습은 그대로 계속할 수 있습니다.</p></div></section>'+
+    '<section class="card"><div class="card-h"><h2>질문 요령</h2></div><div class="card-b"><ol class="rules"><li>지금 단계의 업무에 대해 물어보세요. 단계와 연결된 조문으로 답합니다.</li><li>다른 업무(예: 식대 비과세)는 해당 단계에서 물어보면 정확합니다.</li></ol></div></section>'+
+  '</aside></div></div>';
+  return h;
+}
+
+/* ---------------- S4 ---------------- */
+function validate(step,force){
+  var errs={}; if(step.type!=='form') return errs;
+  var v=R.inputs[step.id]||{};
+  step.fields.forEach(function(f){
+    if(f.ro) return; var x=(v[f.key]||'').trim();
+    if(!force&&v[f.key]==null) return;
+    if(!x){errs[f.key]='E-1001';return;}
+    if(f.kind==='days'){if(!/^\d+$/.test(x))errs[f.key]='E-1042';else if(+x>31)errs[f.key]='E-1043';}
+    if(f.kind==='money'&&!/^[\d,]+$/.test(x)) errs[f.key]='E-1051';
+  });
+  return errs;
+}
+function railHTML(g4){
+  var n=['인증','실습','채점','종료'];
+  return '<ol class="ds-rail" aria-label="진행 단계">'+n.map(function(x,i){var k=i+1,s=k===1?'done':k===2?(g4?'blocked':'current'):'todo',t=s==='done'?'완료':s==='current'?'현재':s==='blocked'?'차단 G4':'예정';
+    return '<li data-state="'+s+'"'+(s==='blocked'?' data-gate="#gateG4" tabindex="0"':'')+(k===2?' aria-current="step"':'')+'><span class="n">'+k+'</span>'+x+'<span class="st">'+t+'</span></li>';}).join('')+'</ol>';
+}
+function cloneHTML(st){
+  var v=R.inputs[st.id]||{}, errs=R.errors[st.id]||{};
+  var title={pay:'급여입력 [PAY-0210] — 조회',payform:'급여입력 [PAY-0210] — 일할 계산',tax:'비과세 항목 [PAY-0330]'}[st.screen];
+  var h='<div class="clone"><div class="clabel">클론 영역 · 실제 프로그램과 동일 (UC3)</div><div class="legacy" role="group" aria-label="클론 화면"><div class="lt"><span>'+title+'</span><span>더존형 급여관리 v8.2 (가상)</span></div>'+
+    '<table><tr><td class="k">대상자</td><td><span class="mono-l">'+DATA.name+'</span></td><td class="k">급여월</td><td>'+DATA.month+'</td></tr><tr><td class="k">입사일</td><td>'+DATA.hire+'</td><td class="k">월 급여</td><td><span class="mono-l">'+won(DATA.salary)+'</span><span class="mk-l">합성</span></td></tr>';
+  if(st.screen==='tax') h+='<tr><td class="k">식대 지급액</td><td><span class="mono-l">'+won(DATA.meal)+'</span><span class="mk-l">합성</span></td><td class="k">비과세 한도</td><td>규정 참조</td></tr>';
+  if(st.type==='form'){h+='<tr>';st.fields.filter(function(f){return !f.ro;}).forEach(function(f){var e=errs[f.key];h+='<td class="k req">'+f.label+'</td><td><input id="cf-'+f.key+'" data-cf="'+f.key+'" value="'+esc(v[f.key]||'')+'"'+(e?' class="err" aria-invalid="true"':'')+' aria-label="'+f.label+'" autocomplete="off"></td>';});h+='</tr>';}
+  h+='</table>'; Object.keys(errs).forEach(function(k){h+='<div class="emsg" role="alert">'+ERR[errs[k]]+'</div>';});
+  h+='<div class="lbar"><button type="button" tabindex="-1">조회</button> <button type="button" tabindex="-1">저장</button></div></div></div>';
+  return h;
+}
+function belowHTML(st){
+  var errs=R.errors[st.id]||{}, g4=R.showG4&&Object.keys(errs).length, att=lastAttempt(st.id), b=busy(st.id);
+  var h='<div class="below-clone"><div class="q">단계 '+st.no+' · '+esc(st.task)+' · '+(st.type==='branch'?'분기 선택':'입력 폼')+'</div>';
+  if(st.type==='branch') h+='<p style="margin:0;font-size:14px">'+esc(st.q)+'</p><div class="choice-list" role="radiogroup" aria-label="분기 선택지">'+st.choices.map(function(c){var on=R.choice[st.id]===c.id;return '<label class="choice-opt'+(on?' on':'')+'"><input type="radio" name="ch-'+st.id+'" value="'+c.id+'" data-act="choose"'+(on?' checked':'')+'> '+esc(c.label)+'</label>';}).join('')+'</div>';
+  else h+='<p class="muted" style="margin:0;font-size:13px">왼쪽 클론 화면에 근무일수와 지급액을 입력하고 단계를 제출하세요. 틀린 값을 일부러 넣어 디지털 사수의 교정을 확인해 보세요.</p>';
+  if(g4) h+='<div class="ds-gate" id="gateG4" role="alert" tabindex="-1"><div class="hd"><span class="gid">G4</span><span class="ttl">입력 유효성 위반</span><span class="var">A 자기 해제</span></div><dl><dt>사유</dt><dd>'+GATE_TEXT.G4+'</dd><dt>해제 주체</dt><dd>신입사원<span class="me">현재 사용자</span></dd><dt>다음 행동</dt><dd><button class="ds-btn quiet sm" type="button" data-act="goerr">오류 칸으로 이동</button></dd></dl></div>';
+  var why=g4?GATE_TEXT.G4:b?'디지털 사수가 분석하는 중입니다':st.type==='branch'&&!R.choice[st.id]?'선택지를 고르면 제출할 수 있습니다':'';
+  var nc=att?st.choices.find(function(c){return c.id===att.choice;}):null;
+  var nwhy=!att?'단계를 제출하면 다음 단계로 갈 수 있습니다':nc.terminal?'마지막 단계입니다 — 미션을 최종 제출하세요':'';
+  h+='<div class="ds-btnbar" style="justify-content:flex-end">'+
+    (nwhy?'<span class="ds-c4"><span class="why neutral">'+nwhy+'</span><button class="ds-btn" type="button" aria-disabled="true" title="'+nwhy+'">다음 단계로</button></span>':'<button class="ds-btn" type="button" data-act="next">다음 단계로 — 단계 '+stepById(nc.next).no+'</button>')+
+    (why?'<span class="ds-c4"><span class="why'+(g4?'':' neutral')+'" id="subWhy">'+(g4?'<span class="gid">G4</span> ':'')+why+'</span><button class="ds-btn primary" type="button" aria-disabled="true" aria-describedby="subWhy" title="'+why+'" data-focus="'+(g4?'#gateG4':b?'#panelBody':'.choice-list')+'">'+(att?'다시 제출':'단계 제출')+'</button></span>':'<button class="ds-btn primary" type="button" data-act="submit">'+(att?'다시 제출':'단계 제출')+'</button>')+
+    (nc&&nc.terminal?'<button class="ds-btn primary" type="button" data-act="final">미션 최종 제출</button>':'')+
+  '</div></div>';
+  return h;
+}
+
+/* 턴 렌더링 — 상태 카탈로그와 공용 */
+function phasesHTML(t){
+  var ph=t.phase||0, items=t.kind==='question'?['질문과 이 단계의 연결 조문을 모읍니다','조문 매칭 조건을 붙여 답변을 요청했습니다','답변이 인용한 조문이 연결 조문과 맞는지 확인합니다']:['제출 내용과 이 단계의 연결 조문을 모읍니다','조문 매칭 조건을 붙여 분석을 요청했습니다','답변이 인용한 조문이 연결 조문과 맞는지 확인합니다'];
+  return '<div class="waiting" role="status" style="display:grid;gap:8px;align-items:start"><span style="display:flex;gap:8px;align-items:center"><span class="pulse" aria-hidden="true"></span><b style="font-size:13px">'+(t.slow?'응답이 늦어지고 있습니다. 조금 더 기다려 주세요':'분석하고 있습니다')+'</b></span><ol class="phases">'+items.map(function(x,i){var c=i<ph?'done':i===ph?'cur':'';return '<li class="'+c+'"><span class="ps">'+(i<ph?'완료':i===ph?'진행 중':'대기')+'</span><span>'+x+'</span></li>';}).join('')+'</ol></div>';
+}
+function turnHTML(st,t,ctx){
+  ctx=ctx||{};
+  var head='<div class="th"><span class="no">#'+t.no+'</span><span class="tag">'+KIND[t.kind]+'</span><span class="t">'+(t.at||'')+'</span></div>';
+  var c=st.clauses[0], orig='<div class="clause-inline"><div class="cap">대체 출력 — 단계 '+st.no+' 연결 조문 원문 '+st.clauses.map(chip).join(' ')+'</div>'+esc(CLAUSES[c].body)+'</div>';
+  var q=t.kind==='question'?'<div class="turn mine"><div class="th"><span>내 질문</span><span class="t">'+(t.at||'')+'</span></div><div class="body">'+esc(t.q)+'</div></div>':'';
+  if(t.state==='waiting') return q+'<div class="turn">'+head+phasesHTML(t)+'</div>';
+  if(t.state==='timeout') return q+'<div class="turn">'+head+'<div class="body"><h5>응답 지연 — 조문 원문을 먼저 보여 드립니다</h5><span class="muted" style="font-size:13px">디지털 사수의 응답이 허용 시간 안에 오지 않았습니다. 아래 조문을 확인하고 실습을 계속할 수 있습니다.</span></div>'+orig+
+    (ctx.static?'':'<button class="ds-btn sm" type="button" data-act="reanalyze" style="justify-self:start">다시 분석 요청</button>')+'</div>';
+  if(t.state==='mismatch'){
+    var gid=ctx.static?'':' id="gateG5"';
+    return q+'<div class="turn">'+head+'<div class="ds-gate"'+gid+' role="alert" tabindex="-1"><div class="hd"><span class="gid">G5</span><span class="ttl">인용 조문 불일치</span><span class="var">C 재시도형</span></div><dl><dt>사유</dt><dd>'+GATE_TEXT.G5+'</dd><dt>해제 주체</dt><dd>피드백 엔진 재요청</dd><dt>다음 행동</dt><dd>'+(ctx.static?'<button class="ds-btn sm" type="button" tabindex="-1">재분석 요청 보내기</button>':'<button class="ds-btn sm" type="button" data-act="reanalyze">재분석 요청 보내기</button>')+'</dd></dl></div>'+
+      (t.kind==='question'?'<div class="hint">지금 단계('+esc(st.task)+')에 연결된 조문으로는 답할 수 없는 질문일 수 있습니다. 해당 업무 단계에서 다시 물어보세요.</div>':'')+orig+
+      '<div class="ds-c4" style="justify-content:flex-start"><button class="ds-btn sm" type="button" aria-disabled="true" data-focus="#gateG5" title="'+GATE_TEXT.G5+'">교정 가이드 보기</button><span class="why" style="font-size:12px"><span class="gid">G5</span> 근거 조문 확인 불가</span></div></div>';
+  }
+  /* matched */
+  var cites=(t.cites||[]).map(chip).join(' ');
+  var refs='<details><summary>근거 조문 '+(t.cites||[]).length+'건 원문 보기</summary><div class="clause-inline" style="margin-top:6px"><div class="cap">'+cites+'</div>'+esc(CLAUSES[(t.cites||[c])[0]].body)+'</div></details>';
+  if(t.kind==='question') return q+'<div class="turn">'+head+'<div class="body">'+t.text+'</div><div class="chips">'+cites+'</div></div>';
+  if(t.correct) return q+'<div class="turn">'+head+'<div class="okline"><span class="ds-badge done">교정 없음</span>올바르게 처리했습니다</div><div class="body"><h5>다음 행동</h5>'+esc(t.next)+'</div><div class="body"><h5>근거 조문</h5><div class="chips">'+cites+'</div></div>'+refs+'</div>';
+  return q+'<div class="turn">'+head+'<div class="body"><h5>교정 가이드</h5>'+(t.guide.length>1?'<ul>'+t.guide.map(function(g){return '<li>'+g+'</li>';}).join('')+'</ul>':t.guide[0])+'</div><div class="body"><h5>다음 행동</h5>'+esc(t.next)+'</div><div class="body"><h5>근거 조문</h5><div class="chips">'+cites+'</div></div>'+refs+'</div>';
+}
+function panelHTML(st){
+  var ts=turnsOf(st.id), att=lastAttempt(st.id), b=busy(st.id);
+  var total=ts.length;
+  var h='<aside class="panel" aria-label="디지털 사수"><div class="ph"><span class="av" aria-hidden="true">사</span><b>디지털 사수</b><span class="sub">단계 '+st.no+' · '+esc(st.task)+' · 대화 '+total+'턴</span><div class="chipline"><span class="muted" style="font-size:12px;align-self:center">이 단계의 연결 조문</span>'+st.clauses.map(chip).join(' ')+'</div></div><div class="pb" id="panelBody" aria-live="polite">';
+  if(R.showG4) h+='<div class="hint"><b>입력 오류가 있어 분석할 수 없습니다.</b> 왼쪽의 오류 칸을 고친 뒤 다시 제출하세요 (G4).</div>';
+  if(!ts.length) h+='<div class="turn"><div class="body"><h5>안내</h5>단계를 제출하면 입력값과 선택을 위 연결 조문과 대조해 교정해 드립니다. 정답이면 교정 없이 다음 행동만 알려 드립니다.</div></div>';
+  ts.forEach(function(t){h+=turnHTML(st,t);});
+  var prev=R.path.filter(function(id){return id!==st.id&&turnsOf(id).length;});
+  if(prev.length) h+='<details class="hist"><summary>이전 단계 피드백 '+prev.length+'건</summary>'+prev.map(function(id){var s=stepById(id),last=turnsOf(id).filter(function(t){return t.kind!=='question';}).pop();return '<div class="msg" style="margin-top:8px;font-size:13px"><h5>단계 '+s.no+' · '+esc(s.task)+' · '+turnsOf(id).length+'턴</h5>'+(last?outcomeBadge(last):'')+'</div>';}).join('')+'</details>';
+  h+='<div class="demo-box"><b>프로토타입 시연용 — 다음 응답의 판정</b><label class="ds-radio"><input type="radio" name="fbm" value="matched" data-act="fbmode"'+(S.fbMode==='matched'?' checked':'')+'> 정상</label><label class="ds-radio"><input type="radio" name="fbm" value="mismatch" data-act="fbmode"'+(S.fbMode==='mismatch'?' checked':'')+'> 인용 불일치(G5)</label><label class="ds-radio"><input type="radio" name="fbm" value="timeout" data-act="fbmode"'+(S.fbMode==='timeout'?' checked':'')+'> 지연(E1)</label></div>';
+  h+='</div>';
+  var can=!!att&&!b;
+  if(can) h+='<div class="sugg" aria-label="추천 질문">'+st.sugg.map(function(q){return '<button type="button" data-act="sugg">'+esc(q)+'</button>';}).join('')+'</div>';
+  var why=!att?'단계를 제출하면 질문할 수 있습니다':b?'답변을 받은 뒤 질문할 수 있습니다':'';
+  h+='<div class="pf"><textarea class="ds-textarea" id="askInput" maxlength="4000" rows="1" placeholder="'+(why||'이 단계에 대해 질문하세요 (Enter 보내기 · Shift+Enter 줄바꿈)')+'" aria-label="추가 질문"'+(att?'':' disabled')+'></textarea><span class="cnt" id="askCnt">0/4000</span>'+
+    (why?'<button class="ds-btn" type="button" aria-disabled="true" title="'+why+'">질문 보내기</button>':'<button class="ds-btn primary" type="button" data-act="ask">질문 보내기</button>')+'</div></aside>';
+  return h;
+}
+function renderPractice(){
+  var st=stepById(R.cur), errs=R.errors[st.id]||{}, g4=R.showG4&&Object.keys(errs).length;
+  var chips=R.path.map(function(id){var s=stepById(id),done=!!lastAttempt(id),cur=id===R.cur;return '<span class="stepchip '+(cur?'cur':done?'done':'todo')+'"><span class="mono">'+s.no+'</span>'+esc(s.task)+'</span>';}).join('<span aria-hidden="true" class="muted">›</span>');
+  return '<div class="ed-head"><div class="ed-head-in"><div class="crumb"><button type="button" data-nav="dashboard">내 실습</button><span aria-hidden="true">/</span><span>모의 실습</span></div>'+
+    '<div class="ed-title"><h1>'+SC.code+' '+esc(SC.title)+' · 미션 '+SC.mission+'</h1><span class="ver">판 v'+SC.ver+' 고정</span><span class="ver">데이터셋 '+SC.dataset+'</span><div class="rail-wrap" id="railWrap">'+railHTML(g4)+'</div></div><div class="stepbar">'+chips+'</div></div></div>'+
+    '<div class="s4"><div class="split uc4"><div>'+cloneHTML(st)+belowHTML(st)+'</div>'+panelHTML(st)+'</div></div>';
+}
+
+/* 분석 시뮬레이션 — UC4 기본흐름 1~3 */
+function analyze(step,kind,q){
+  var ts=turnsOf(step.id), mode=S.fbMode;
+  var t={no:ts.length+1,kind:kind,q:q,state:'waiting',phase:0,at:hm()}; ts.push(t); refreshPanel();
+  var tick=function(p,ms){return new Promise(function(r){setTimeout(function(){t.phase=p;refreshPanel();r();},ms);});};
+  tick(1,450).then(function(){return tick(2,mode==='timeout'?1300:600);}).then(function(){
+    if(mode==='timeout'){t.slow=true;refreshPanel();return new Promise(function(r){setTimeout(r,1500);}).then(function(){t.state='timeout';});}
+    return new Promise(function(r){setTimeout(r,500);}).then(function(){
+      if(mode==='mismatch'){t.state='mismatch';return;}
+      if(kind==='question'){var a=answer(step,q);if(a.mismatch){t.state='mismatch';return;}t.state='matched';t.text=a.text;t.cites=a.cites;return;}
+      var f=compose(step,lastAttempt(step.id));t.state='matched';t.correct=f.correct;t.guide=f.guide;t.next=f.next;t.cites=f.cites;
+    });
+  }).then(function(){
+    history.push({at:now(),step:step.no,kind:kind,state:t.state,correct:t.correct});
+    if(S.view==='practice'){refreshPanel();refreshBelow();if(t.state==='mismatch'){var g=$('#gateG5');if(g)g.focus({preventScroll:true});}}
+  });
+}
+function refreshPanel(){
+  if(S.view!=='practice') return;
+  var st=stepById(R.cur), old=$('aside.panel'); if(!old) return;
+  var draft=$('#askInput')?$('#askInput').value:'', hadFocus=document.activeElement&&document.activeElement.id==='askInput';
+  var sc=$('#panelBody')?$('#panelBody').scrollTop:0;
+  var tmp=document.createElement('div'); tmp.innerHTML=panelHTML(st); old.replaceWith(tmp.firstChild);
+  var a=$('#askInput'); if(a&&!a.disabled){a.value=draft;$('#askCnt').textContent=draft.length+'/4000';if(hadFocus)a.focus({preventScroll:true});}
+  var pb=$('#panelBody'); if(pb) pb.scrollTop=Math.max(sc,pb.scrollHeight);
+}
+function refreshBelow(){var st=stepById(R.cur),cur=$('.below-clone');if(!cur)return;var tmp=document.createElement('div');tmp.innerHTML=belowHTML(st);if(cur.outerHTML!==tmp.firstChild.outerHTML)cur.replaceWith(tmp.firstChild);}
+
+/* ---------------- 대화상자 · 드로어 ---------------- */
+var lastFocus=null;
+function openOverlay(html){var ae=document.activeElement;if(!ae||!ae.closest('#overlay'))lastFocus=ae;$('#overlay').innerHTML='<div class="scrim" data-act="close-ov"></div>'+html;var box=$('#overlay .dialog, #overlay .drawer');setTimeout(function(){var f=box.querySelector('[data-autofocus]')||box.querySelector('button,input');if(f)f.focus();},30);}
+function closeOverlay(){$('#overlay').innerHTML='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus();}
+document.addEventListener('keydown',function(e){var box=$('#overlay .dialog, #overlay .drawer');if(!box)return;if(e.key==='Escape'){e.preventDefault();closeOverlay();return;}
+  if(e.key==='Tab'){var f=$$('button,input',box).filter(function(x){return x.offsetParent!==null;});if(!f.length)return;var a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}});
+function loginDialog(state){
+  state=state||'idle'; var body='';
+  if(state==='idle') body='<div class="db"><div class="sso-box"><div class="acc"><span class="muted">인증 방식</span><b>사내 인증 시스템 (SSO)</b></div><div class="acc"><span class="muted">감지된 계정</span><span class="ds-mask">'+esc(S.user.account)+'</span></div><button class="ds-btn primary lg" type="button" data-act="sso-go" data-autofocus>사내 SSO로 계속</button></div><p class="muted" style="font-size:12.5px;margin:0">디지털 사수에는 별도 비밀번호가 없습니다 (BR-OB-08).</p>'+
+    '<div class="demo-box"><b>프로토타입 시연용 — 실제 화면에는 없음</b><label class="ds-radio"><input type="radio" name="ssom" value="ok" data-act="ssomode"'+(S.ssoMode==='ok'?' checked':'')+'> 인증 성공</label><label class="ds-radio"><input type="radio" name="ssom" value="fail" data-act="ssomode"'+(S.ssoMode==='fail'?' checked':'')+'> 인증 실패 (G3)</label></div></div>';
+  else if(state==='wait') body='<div class="db"><div class="waiting" role="status"><span class="pulse" aria-hidden="true"></span>사내 인증 시스템에서 확인하고 있습니다…</div></div>';
+  else body='<div class="db"><div class="ds-gate" role="alert" tabindex="-1" data-autofocus><div class="hd"><span class="gid">G3</span><span class="ttl">SSO 인증 실패</span><span class="var">A + B</span></div><dl><dt>사유</dt><dd>'+GATE_TEXT.G3+'</dd><dt>해제 주체</dt><dd>본인 재인증<span class="me">현재 사용자</span> · 계정·권한 문제는 IT / 전산 시스템 관리 부서</dd><dt>다음 행동</dt><dd class="ds-btnbar"><button class="ds-btn sm" type="button" data-act="sso-retry">다시 인증</button>'+
+    (S.g3Requested?'<span class="sent" role="status"><span class="ds-badge wait">요청 발송됨</span> 수신: IT / 전산 시스템 관리 부서</span>':'<button class="ds-btn sm" type="button" data-act="g3-req">접근 권한 확인 요청 보내기</button>')+'</dd></dl></div>'+
+    '<div class="demo-box"><b>프로토타입 시연용</b><label class="ds-radio"><input type="radio" name="ssom" value="ok" data-act="ssomode"'+(S.ssoMode==='ok'?' checked':'')+'> 다음 시도는 성공</label><label class="ds-radio"><input type="radio" name="ssom" value="fail" data-act="ssomode"'+(S.ssoMode==='fail'?' checked':'')+'> 다음 시도도 실패</label></div></div>';
+  openOverlay('<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT"><header><h2 id="dlgT">로그인</h2><p>디지털 사수는 사내 인증 시스템(SSO)으로만 로그인합니다.</p></header>'+body+'<footer><button class="ds-btn" type="button" data-act="close-ov">'+(state==='fail'?'닫기':'취소')+'</button></footer></div>');
+}
+function drawer(id){
+  var c=CLAUSES[id], linked=SC.steps.filter(function(s){return s.clauses.indexOf(+id)>=0;}).map(function(s){return '단계 '+s.no+' ('+s.task+')';}).join(', ');
+  openOverlay('<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drT"><header><div><h2 id="drT">근거 조문 — '+DOCS[c.doc]+' '+c.code+'</h2><p>읽기 전용</p></div><button class="ds-btn sm" type="button" data-act="close-ov">닫기</button></header>'+
+    '<div class="body"><div class="cl on"><div class="h"><span class="code">'+c.code+'</span><span class="doc">'+DOCS[c.doc]+'</span></div><p>'+esc(c.body)+'</p></div><div class="kv" style="font-size:13px"><span>연결 단계</span><span>'+esc(linked)+'</span><span>판</span><span class="mono">'+SC.code+' v'+SC.ver+'</span></div><p class="muted" style="font-size:12px;margin:0">조문 번호와 본문은 화면 설계용 예시입니다.</p></div><footer>출처 · 사내 업무 규정집 및 직무별 SOP 데이터셋</footer></aside>');
+}
+
+/* ---------------- 상태 카탈로그 (명세) ---------------- */
+function renderGallery(){
+  var s2=stepById(102), s1=stepById(101);
+  var items=[
+    ['분석 중 (waiting)','outcome = waiting',s2,{no:1,kind:'submission',state:'waiting',phase:1,at:'14:12'}],
+    ['교정 가이드 (matched · 오답)','outcome = matched · is_correct = FALSE',s2,{no:1,kind:'submission',state:'matched',correct:false,guide:compose(s2,{inputs:{days:'16',pay:'1,500,000'}}).guide,next:'왼쪽 클론 화면에서 근무일수·지급액을(를) 고쳐 다시 제출하세요.',cites:[12],at:'14:12'}],
+    ['교정 없음 (matched · 정답, A1)','is_correct = TRUE · guide_text NULL',s1,{no:1,kind:'submission',state:'matched',correct:true,next:'다음 단계에서 근무 일수와 지급액을 입력하세요.',cites:[12],at:'14:05'}],
+    ['추가 질문 답변 (A2)','turn_kind = question',s2,{no:2,kind:'question',q:'근무 일수는 어떻게 세나요?',state:'matched',text:answer(s2,'근무 일수는 어떻게 세나요?').text,cites:[12],at:'14:14'}],
+    ['응답 차단 (mismatch · G5, E2)','outcome = mismatch',s2,{no:3,kind:'submission',state:'mismatch',at:'14:15'}],
+    ['연결 밖 질문 → G5','question + 연결 밖 인용',s2,{no:4,kind:'question',q:'식대 비과세 한도는 얼마인가요?',state:'mismatch',at:'14:16'}],
+    ['응답 지연 (timeout, E1)','timed_out = TRUE',s2,{no:5,kind:'submission',state:'timeout',at:'14:17'}],
+    ['응답 지연 중','waiting · 허용 시간 근접',s2,{no:6,kind:'submission',state:'waiting',phase:2,slow:true,at:'14:18'}]
+  ];
+  $('#gallery').innerHTML=items.map(function(x){return '<div class="g"><header><b>'+x[0]+'</b><code>'+x[1]+'</code></header><div class="in">'+turnHTML(x[2],x[3],{static:true})+'</div></div>';}).join('');
+}
+
+/* ---------------- 주 렌더 ---------------- */
+function render(){
+  renderTop();
+  var app=$('#app'), spec=$('#specView');
+  if(S.view==='spec'){app.innerHTML='';spec.hidden=false;renderGallery();return;}
+  spec.hidden=true;
+  if(S.auth==='ok'&&S.view==='practice'&&!R.submitted){app.innerHTML=renderPractice();var pb=$('#panelBody');if(pb)pb.scrollTop=pb.scrollHeight;return;}
+  S.view='dashboard'; app.innerHTML=S.auth==='ok'?renderTrainee():renderAnon();
+}
+function focusTarget(sel){if(!sel)return;var el=$(sel);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(function(){if(el.classList.contains('ds-gate')){el.focus({preventScroll:true});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}else if(el.matches('button,input,textarea'))el.focus({preventScroll:true});else{var f=el.querySelector('input,textarea,button:not([aria-disabled])');if(f)f.focus({preventScroll:true});}},250);}
+
+/* ---------------- 이벤트 ---------------- */
+document.addEventListener('click',function(e){
+  var li=e.target.closest('.ds-rail li[data-gate]'); if(li){focusTarget(li.dataset.gate);return;}
+  var c=e.target.closest('[data-clause]'); if(c&&!c.closest('#gallery')){drawer(c.dataset.clause);return;}
+  var t=e.target.closest('[data-nav],[data-act],[data-focus]'); if(!t||t.closest('#gallery')) return;
+  if(t.getAttribute('aria-disabled')==='true'){e.preventDefault();if(t.dataset.focus)focusTarget(t.dataset.focus);else if(t.dataset.act==='login-why'||(t.dataset.nav&&S.auth!=='ok'))loginDialog();else if(t.closest('.pf')){var a=$('#askInput');if(a&&!a.disabled)a.focus();}return;}
+  if(t.dataset.nav){var go=t.dataset.nav;if(go==='practice'&&R.submitted)return;S.view=go;render();window.scrollTo(0,0);return;}
+  var act=t.dataset.act, st=S.view==='practice'?stepById(R.cur):null;
+  switch(act){
+    case 'login': loginDialog(); break;
+    case 'close-ov': closeOverlay(); break;
+    case 'sso-go': case 'sso-retry': loginDialog('wait'); setTimeout(function(){if(S.ssoMode==='fail')loginDialog('fail');else{closeOverlay();S.auth='ok';S.view='dashboard';render();window.scrollTo(0,0);setTimeout(function(){var h=$('.page-head h1');if(h){h.setAttribute('tabindex','-1');h.focus();}},30);}},900); break;
+    case 'g3-req': S.g3Requested=true; loginDialog('fail'); break;
+    case 'usermenu':
+      var u=t.parentNode,m=u.querySelector('.menu'); if(m){m.remove();t.setAttribute('aria-expanded','false');break;}
+      u.insertAdjacentHTML('beforeend','<div class="menu" role="menu"><div class="who"><b>'+esc(S.user.name)+' '+esc(S.user.title)+'</b>'+esc(S.user.dept)+'<br><span class="ds-mask">'+esc(S.user.account)+'</span><div style="margin-top:6px"><span class="ds-badge done">'+esc(S.user.role)+'</span></div></div><button type="button" role="menuitem" data-nav="dashboard">내 실습</button><button type="button" role="menuitem" data-act="logout">로그아웃</button></div>');
+      t.setAttribute('aria-expanded','true'); break;
+    case 'logout': S.auth='anon';S.view='dashboard';S.g3Requested=false;render();window.scrollTo(0,0); break;
+    case 'submit':
+      var errs=validate(st,true); R.errors[st.id]=errs;
+      if(Object.keys(errs).length){R.showG4=true;R.g4Note=true;render();setTimeout(function(){focusTarget('#gateG4');},30);break;}
+      R.showG4=false;R.g4Note=false;
+      (R.attempts[st.id]=R.attempts[st.id]||[]).push({choice:st.type==='branch'?R.choice[st.id]:st.choices[0].id,inputs:Object.assign({},R.inputs[st.id]||{})});
+      render(); analyze(st,'submission'); break;
+    case 'reanalyze': analyze(st,'reanalysis'); break;
+    case 'next':
+      var nc=st.choices.find(function(x){return x.id===lastAttempt(st.id).choice;});
+      R.path=R.path.slice(0,R.path.indexOf(st.id)+1);R.path.push(nc.next);R.cur=nc.next;R.showG4=false;R.g4Note=false;render();window.scrollTo(0,0); break;
+    case 'goerr': var e1=$('.legacy input.err'); if(e1){e1.focus();e1.select();} break;
+    case 'sugg': var a=$('#askInput'); a.value=t.textContent; $('#askCnt').textContent=a.value.length+'/4000'; a.focus(); break;
+    case 'ask':
+      var inp=$('#askInput'), q=inp.value.trim(); if(!q){inp.focus();break;}
+      inp.value=''; analyze(st,'question',q); break;
+    case 'final': R.submitted=true; S.view='dashboard'; render(); window.scrollTo(0,0); break;
+  }
+});
+document.addEventListener('change',function(e){
+  var t=e.target, act=t.dataset.act;
+  if(act==='ssomode'){S.ssoMode=t.value;return;}
+  if(act==='fbmode'){S.fbMode=t.value;return;}
+  if(act==='choose'){R.choice[R.cur]=+t.value;refreshBelow();var r=$('input[name="ch-'+R.cur+'"][value="'+t.value+'"]');if(r)r.focus({preventScroll:true});return;}
+  if(t.dataset.cf){var st=stepById(R.cur);R.errors[st.id]=validate(st,false);R.showG4=Object.keys(R.errors[st.id]).length>0;
+    $$('.legacy input[data-cf]').forEach(function(i){var er=R.errors[st.id][i.dataset.cf];i.classList.toggle('err',!!er);if(er)i.setAttribute('aria-invalid','true');else i.removeAttribute('aria-invalid');});
+    $$('.legacy .emsg').forEach(function(x){x.remove();});var bar=$('.legacy .lbar');Object.keys(R.errors[st.id]).forEach(function(k){bar.insertAdjacentHTML('beforebegin','<div class="emsg" role="alert">'+ERR[R.errors[st.id][k]]+'</div>');});
+    if(!R.showG4) R.g4Note=false;
+    refreshBelow(); refreshPanel(); $('#railWrap').innerHTML=railHTML(R.showG4); }
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.dataset.cf){(R.inputs[R.cur]=R.inputs[R.cur]||{})[t.dataset.cf]=t.value;return;}
+  if(t.id==='askInput'){$('#askCnt').textContent=t.value.length+'/4000';}
+});
+document.addEventListener('keydown',function(e){
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ds-rail li[data-gate]')){e.preventDefault();focusTarget(e.target.dataset.gate);}
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.id==='askInput'){e.preventDefault();var b=$('[data-act="ask"]');if(b)b.click();}
+});
+document.addEventListener('click',function(e){var m=$('.menu');if(m&&!e.target.closest('.user')){m.remove();var b=$('.user-btn');if(b)b.setAttribute('aria-expanded','false');}});
+
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+openapi: 3.1.0
+info:
+  title: 디지털 사수 온보딩 시뮬레이터 API
+  version: 0.1.0
+  description: >
+    경로와 차단 동작의 계약이다. 요청과 응답의 세부 필드는 data-model.md와 설계서를 따르며 구현 시
+    구체화한다. 게이트 해제와 이벤트 생성은 내부 함수이고 HTTP로 노출하지 않는다(헌장 원칙 II).
+servers:
+  - url: /api/v1
+tags:
+  - {name: identity, description: M01 인증과 역할}
+  - {name: intake, description: M02·M03·M04 비식별 탑재}
+  - {name: reference, description: M05 SOP와 클론 정의}
+  - {name: authoring, description: M06 시나리오 저작}
+  - {name: curriculum, description: M07 편성·배정}
+  - {name: practice, description: M08 실습}
+  - {name: feedback, description: M09 디지털 사수}
+  - {name: grading, description: M10 채점·이의·전문가 확정}
+  - {name: completion, description: M11·M12 성과·수료·발급}
+  - {name: evidence, description: M13 요청과 역추적}
+  - {name: llm, description: M03·M14 AI 공급원과 전송 기록}
+security:
+  - session: []
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: session}
+  parameters:
+    id: {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+  schemas:
+    Role: {type: string, enum: [trainee, expert, hr, it, security, admin]}
+    GateBlock:
+      type: object
+      description: 화면의 차단 블록과 비활성 버튼 사유를 그리는 공통 형식
+      required: [gate_code, standard_message, release_type]
+      properties:
+        gate_code: {type: string, description: G0~G9 또는 H3}
+        standard_message: {type: string}
+        release_type: {type: string, enum: [A, B, C]}
+        subject_type: {type: string}
+        subject_id: {type: integer, format: int64}
+        detail: {type: string}
+    Problem:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        gate: {$ref: '#/components/schemas/GateBlock'}
+    ValidationViolation:
+      type: object
+      description: G4. 메시지는 클론 오류 원문 그대로
+      required: [field_key, error_code, message_text]
+      properties:
+        field_key: {type: string}
+        error_code: {type: string}
+        message_text: {type: string}
+    FeedbackView:
+      type: object
+      description: 표시본만 담는다. mismatch와 timeout에서는 AI 문장과 인용을 담지 않는다
+      required: [turn_id, outcome, linked_clauses]
+      properties:
+        turn_id: {type: integer, format: int64}
+        outcome: {type: string, enum: [waiting, matched, mismatch, timeout]}
+        guide_text: {type: [string, 'null']}
+        next_action_text: {type: [string, 'null']}
+        is_correct: {type: [boolean, 'null']}
+        citations: {type: array, items: {type: integer, format: int64}}
+        linked_clauses: {type: array, items: {type: object}, description: 대체 출력용 조문 원문}
+        gate: {$ref: '#/components/schemas/GateBlock'}
+    GradingView:
+      type: object
+      required: [grading_id, display_status]
+      properties:
+        grading_id: {type: integer, format: int64}
+        display_status:
+          type: string
+          enum: [appeal_pending, ungraded_g6, grading, narrative_withheld_g7, normal]
+        lines: {type: array, items: {type: object}, description: 전문가 확정 반영 점수와 원래 결과}
+        gates: {type: array, items: {$ref: '#/components/schemas/GateBlock'}}
+    Resolution:
+      type: object
+      required: [reason]
+      properties:
+        decision: {type: string, enum: [keep, change, score]}
+        score: {type: integer}
+        basis_clause_id: {type: integer, format: int64}
+        reason: {type: string}
+  responses:
+    Unauthenticated:
+      description: G3 인증 실패 또는 미인증
+      content: {application/json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    Forbidden:
+      description: 역할 권한 없음
+      content: {application/json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    GateBlocked:
+      description: 게이트 또는 규칙 차단
+      content: {application/json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    Ok: {description: 성공}
+    Created: {description: 생성됨}
+paths:
+  /auth/login:
+    get: {tags: [identity], security: [], summary: SSO 로그인 시작, responses: {'302': {description: SSO로 이동}}}
+  /auth/callback:
+    get: {tags: [identity], security: [], summary: SSO 응답 처리와 인증 시도 기록, responses: {'302': {description: 작업 목록으로 이동}, '401': {$ref: '#/components/responses/Unauthenticated'}}}
+  /auth/test-login:
+    post: {tags: [identity], security: [], summary: 시험용 인증. 운영 환경에는 존재하지 않음, responses: {'200': {$ref: '#/components/responses/Ok'}, '401': {$ref: '#/components/responses/Unauthenticated'}, '404': {description: 비활성}}}
+  /auth/logout:
+    post: {tags: [identity], summary: 로그아웃. 무동작 30분(설정값) 뒤에는 서버가 세션을 만료시켜 401, responses: {'204': {description: 완료}}}
+  /auth/switch-role:
+    post: {tags: [identity], summary: 활성 역할 전환. 보유한 역할로만 가능(FR-002), responses: {'200': {$ref: '#/components/responses/Ok'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /auth-attempts/{id}/access-requests:
+    post: {tags: [identity], security: [], summary: 미식별 실패자도 가능한 접근 권한 확인 요청. 중복 발송 거부, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /me:
+    get: {tags: [identity], summary: 현재 사용자, 보유 역할(roles), 현재 활성 역할(activeRole), 전문가의 담당 직무, responses: {'200': {$ref: '#/components/responses/Ok'}, '401': {$ref: '#/components/responses/Unauthenticated'}}}
+  /users:
+    get: {tags: [identity], summary: 사용자와 역할 목록(마스킹). IT, responses: {'200': {$ref: '#/components/responses/Ok'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /users/{id}/roles/{role}:
+    parameters:
+      - {$ref: '#/components/parameters/id'}
+      - {name: role, in: path, required: true, schema: {$ref: '#/components/schemas/Role'}}
+    put: {tags: [identity], summary: 역할 부여. IT. 본인 대상 거부. expert는 jobFamilies 1개 이상 필수(400), responses: {'200': {$ref: '#/components/responses/Ok'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+    delete: {tags: [identity], summary: 역할 회수. IT. 본인 대상 거부, responses: {'200': {$ref: '#/components/responses/Ok'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /holidays:
+    get: {tags: [identity], summary: 공휴일 목록(영업일 계산용). 로그인 사용자, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+    post: {tags: [identity], summary: 공휴일 등록. IT, responses: {'201': {$ref: '#/components/responses/Created'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /holidays/{id}:
+    delete: {tags: [identity], summary: 공휴일 삭제. IT, parameters: [{$ref: '#/components/parameters/id'}], responses: {'204': {description: 완료}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /worklist:
+    get: {tags: [evidence], summary: 역할별 작업 목록과 받은 요청, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /evidence/{id}/requests:
+    post: {tags: [evidence], summary: 요청형 게이트의 요청 보내기. 중복 거부, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /gates/judgment:
+    get: {tags: [evidence], summary: 대상의 현재 차단 조회(읽기 전용), responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /trace/{type}/{id}:
+    get:
+      tags: [evidence]
+      summary: 표시 값의 근거 역추적
+      parameters:
+        - {name: type, in: path, required: true, schema: {type: string}}
+        - {$ref: '#/components/parameters/id'}
+      responses: {'200': {$ref: '#/components/responses/Ok'}}
+  /intake-batches:
+    get: {tags: [intake], summary: 반입 건 목록, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+    post: {tags: [intake], summary: 반입 건 생성(원천 또는 전량 합성), responses: {'201': {$ref: '#/components/responses/Created'}}}
+  /intake-batches/{id}/import:
+    post: {tags: [intake], summary: 원천 첨부와 민감 항목 식별. 값은 저장하지 않음. 기능 꺼짐 시 409, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /intake-batches/{id}/fields:
+    patch: {tags: [intake], summary: 항목별 처리 방식 선택(mask·synthetic), parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /intake-batches/{id}/transform-runs:
+    post: {tags: [intake], summary: 변환 실행. 원천 반입은 원천 파일 재첨부 필수, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}}}
+  /transform-runs/{id}:
+    get: {tags: [intake], summary: 변환 회차 조회. 변환 값만, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /transform-runs/{id}/validate:
+    post: {tags: [intake], summary: 잔존 점검(G0), parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /intake-batches/{id}/findings:
+    get: {tags: [intake], summary: 점검과 보안성 검토 결과, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /intake-batches/{id}/infosec-reviews:
+    post: {tags: [intake], summary: 보안성 검토 결과 기록. 보안 담당자만(IT·관리자 403). 근거 문서 번호 필수, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /intake-batches/{id}/approve:
+    post: {tags: [intake], summary: 탑재 승인(H1). G0·G1 차단, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /loaded-datasets/{id}:
+    get: {tags: [intake], summary: 탑재 변환 값, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /llm-provider-reviews:
+    get: {tags: [llm], summary: AI 공급원 보안성 검토 현황. IT·보안 담당자, responses: {'200': {$ref: '#/components/responses/Ok'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+    post: {tags: [llm], summary: AI 공급원 보안성 검토 기록. 보안 담당자만. 근거 문서 번호 필수, responses: {'201': {$ref: '#/components/responses/Created'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /llm-transmissions:
+    get: {tags: [llm], summary: AI 전송 내용 감사 조회. 보안 담당자만(IT·관리자 403), responses: {'200': {$ref: '#/components/responses/Ok'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /sop-clauses:
+    get: {tags: [reference], summary: 조문 검색, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /sop-clauses/{id}:
+    get: {tags: [reference], summary: 조문 원문, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /clone-screens/{key}:
+    get:
+      tags: [reference]
+      summary: 클론 화면 정의, 규칙, 오류 원문
+      parameters:
+        - {name: key, in: path, required: true, schema: {type: string}}
+      responses: {'200': {$ref: '#/components/responses/Ok'}}
+  /task-candidates:
+    get: {tags: [authoring], summary: 직무별 후보 업무, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+    post: {tags: [authoring], summary: 후보 업무 추가, responses: {'201': {$ref: '#/components/responses/Created'}}}
+  /scenarios:
+    get: {tags: [authoring], summary: 시나리오 목록과 판 상태, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+    post: {tags: [authoring], summary: 새 시나리오와 v1 초안. 담당 직무만(다른 직무 403), responses: {'201': {$ref: '#/components/responses/Created'}}}
+  /scenarios/{id}/versions:
+    post: {tags: [authoring], summary: 새 판 초안. 초안이 있으면 그 초안 반환, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}, '201': {$ref: '#/components/responses/Created'}}}
+  /scenario-versions/{id}:
+    get: {tags: [authoring], summary: 판 내용, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /scenario-versions/{id}/compose:
+    post: {tags: [authoring], summary: 초안 저장. revision 불일치 또는 게시 판이면 409, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /scenario-versions/{id}/findings:
+    get: {tags: [authoring], summary: 게시 점검(차단·경고·안내), parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /scenario-versions/{id}/approve:
+    post: {tags: [authoring], summary: 게시(H2). G2와 구조 차단, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /curricula:
+    get: {tags: [curriculum], summary: 과정 목록과 할 일, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+    post: {tags: [curriculum], summary: 과정 생성, responses: {'201': {$ref: '#/components/responses/Created'}}}
+  /curricula/{id}/pin:
+    post: {tags: [curriculum], summary: 게시 판 고정과 최신 판 교체, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /curricula/{id}/training-sessions:
+    post: {tags: [curriculum], summary: 세션 생성, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}}}
+  /training-sessions/{id}/assignments:
+    post: {tags: [curriculum], summary: 배정 저장(H3). 이전 판 포함 시 차단, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /runs:
+    get: {tags: [practice], summary: 내 배정 시나리오와 실습 이력, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+    post: {tags: [practice], summary: 실습 시작. 판과 데이터셋 고정. 재실습은 retry_of. 같은 시나리오에 진행 중 실습이 있으면 409(이어하기 위치 안내), startFresh이면 기존 건을 aborted로 기록한 뒤 현재 게시 판으로 시작. 목록에 newerVersionAvailable 포함, responses: {'201': {$ref: '#/components/responses/Created'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /runs/{id}:
+    get: {tags: [practice], summary: 실습 상태와 이어 하기 위치, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /runs/{id}/attempts:
+    post:
+      tags: [practice]
+      summary: 단계 제출. 위반은 기록 후 G4
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses:
+        '201': {$ref: '#/components/responses/Created'}
+        '422':
+          description: G4 입력 유효성 위반 또는 민감 입력 검출
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gate: {$ref: '#/components/schemas/GateBlock'}
+                  violations: {type: array, items: {$ref: '#/components/schemas/ValidationViolation'}}
+  /runs/{id}/abort:
+    post: {tags: [practice], summary: 진행 중 실습 중단 기록(삭제 안 함). 이수·판정 대상 아님, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /runs/{id}/end:
+    post: {tags: [practice], summary: 실습 종료, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /runs/{id}/sandbox-errors:
+    post: {tags: [practice], summary: 화면 오류 기록과 기록 번호 발급, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}}}
+  /feedback/compose:
+    post:
+      tags: [feedback]
+      summary: 제출 분석, 추가 질문, 재분석 요청. 민감 입력은 저장·전송 없이 422
+      responses:
+        '202': {description: 턴 생성}
+        '409': {$ref: '#/components/responses/GateBlocked'}
+        '422': {description: 자유 입력 민감 패턴 검출}
+  /feedback/{id}:
+    get:
+      tags: [feedback]
+      summary: G5 판정이 반영된 표시본. 차단도 200
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses:
+        '200':
+          description: 표시본
+          content: {application/json: {schema: {$ref: '#/components/schemas/FeedbackView'}}}
+  /mission-gradings:
+    get: {tags: [grading], summary: 본인 결과. 관리자는 예외 건, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /mission-gradings/compare:
+    post:
+      tags: [grading]
+      summary: 미션 최종 제출과 채점. 미채점(G6)도 저장되므로 201
+      responses:
+        '201':
+          description: 채점 결과 또는 미채점
+          content: {application/json: {schema: {$ref: '#/components/schemas/GradingView'}}}
+        '409': {$ref: '#/components/responses/GateBlocked'}
+  /mission-gradings/{id}:
+    get:
+      tags: [grading]
+      summary: 채점 결과
+      parameters: [{$ref: '#/components/parameters/id'}]
+      responses:
+        '200':
+          description: 결과
+          content: {application/json: {schema: {$ref: '#/components/schemas/GradingView'}}}
+  /mission-gradings/{id}/appeal:
+    post: {tags: [grading], summary: 판정 오류 신고. 결과당 1회. 확인 후 불가, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /mission-gradings/{id}/confirm:
+    post: {tags: [grading], summary: 결과 확인 완료, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
+  /expert-queue:
+    get: {tags: [grading], summary: 담당 직무(여러 직무면 합집합)의 보류·이의 건. 3영업일 초과 건은 delayed=true로 맨 위. 전문가, responses: {'200': {$ref: '#/components/responses/Ok'}, '403': {$ref: '#/components/responses/Forbidden'}}}
+  /grading-lines/{id}/resolution:
+    post:
+      tags: [grading]
+      summary: 평가 보류 건 확정. 담당 직무 전문가. 먼저 확정한 쪽이 유효하고 나중 시도는 409와 기존 확정 결과를 반환. 본인 실습·본인 이의는 403
+      parameters: [{$ref: '#/components/parameters/id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Resolution'}}}}
+      responses: {'201': {$ref: '#/components/responses/Created'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/GateBlocked'}}
+  /appeals/{id}/resolution:
+    post:
+      tags: [grading]
+      summary: 이의 건 유지 또는 변경 확정. 담당 직무 전문가. 선착순 단일 확정(후행 409와 기존 결과), 본인 이의·본인 실습 403
+      parameters: [{$ref: '#/components/parameters/id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Resolution'}}}}
+      responses: {'201': {$ref: '#/components/responses/Created'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/GateBlocked'}}
+  /training-sessions/{id}/kpi:
+    get: {tags: [completion], summary: 세션의 신입사원별 집계, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /assignments/{id}/kpi:
+    get: {tags: [completion], summary: 배정별 집계와 판정·발급 이력, parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /assignments/{id}/approve:
+    post: {tags: [completion], summary: 수료 판정과 재판정. 항상 새 이력. 강제 승인 인자 없음, parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {$ref: '#/components/responses/Created'}}}
+  /completion-criteria:
+    get: {tags: [completion], summary: 현재 수료 기준과 출처, responses: {'200': {$ref: '#/components/responses/Ok'}}}
+  /certificates/dispatch:
+    post: {tags: [completion], summary: 발급과 재시도. G8·G9 차단, responses: {'201': {$ref: '#/components/responses/Created'}, '409': {$ref: '#/components/responses/GateBlocked'}}}
