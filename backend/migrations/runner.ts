@@ -45,7 +45,10 @@ export async function migrate(env = process.env): Promise<string[]> {
   const done = new Set((rows as { version: string }[]).map((r) => r.version))
   const applied: string[] = []
   const files = readdirSync(dir).filter((f) => /^\d+_.+\.sql$/.test(f)).sort()
+  // MIGRATE_UNTIL=009 이면 009 까지만 적용한다(2차 보존 리허설용, data-model 002 §4)
+  const until = env.MIGRATE_UNTIL ? Number(env.MIGRATE_UNTIL) : Infinity
   for (const f of files) {
+    if (Number(f.split('_')[0]) > until) break
     if (done.has(f)) continue
     for (const stmt of splitStatements(readFileSync(join(dir, f), 'utf8'))) await pool.query(stmt)
     await pool.query('INSERT INTO schema_migration (version) VALUES (?)', [f])

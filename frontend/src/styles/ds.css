@@ -10,7 +10,9 @@
 .ds-btn[aria-disabled="true"]{background:var(--surface-2);border-color:var(--border);color:var(--text-3);cursor:not-allowed;border-style:dashed}
 .ds-btn[aria-disabled="true"]:hover{background:var(--surface-2)}
 .ds-c4{display:inline-flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
-.ds-c4 .why{font-size:13px;color:var(--block-fg);display:inline-flex;gap:6px;align-items:baseline}
+.ds-c4 .why{font-size:13px;color:var(--text-3);display:inline-flex;gap:6px;align-items:baseline}
+/* 2차 (FR-281·282): 시도 전에는 중립 안내, 제출을 시도한 뒤에만 오류 모양 */
+.ds-c4 .why.err{color:var(--block-fg);font-weight:600}
 .ds-c4 .why .gid{font-family:var(--font-mono);font-weight:600}
 .ds-btnbar{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
 .ds-btnbar.end{justify-content:flex-end}
@@ -49,6 +51,15 @@
 .ds-rail li[data-state="blocked"]{border-color:var(--block-strong);color:var(--block-fg);font-weight:600;background:var(--block-bg);cursor:pointer}
 .ds-rail li[data-state="blocked"] .n{background:var(--block-strong);color:#fff}
 .ds-rail li[data-state="blocked"] .st{color:var(--block-fg);font-family:var(--font-mono)}
+.ds-rail li[data-state="correct"]{border-color:var(--ok-border);background:var(--ok-bg);cursor:pointer}
+.ds-rail li[data-state="correct"] .n{background:var(--ok-fg);color:var(--surface)}
+.ds-rail li[data-state="correct"] .st{color:var(--ok-fg)}
+.ds-rail li[data-state="incorrect"]{border-color:var(--wait-border);background:var(--wait-bg);cursor:pointer}
+.ds-rail li[data-state="incorrect"] .n{background:var(--wait-fg);color:var(--surface)}
+.ds-rail li[data-state="incorrect"] .st{color:var(--wait-fg)}
+.ds-rail li[data-state="submitted"] .n{background:var(--text-2);color:var(--surface)}
+.ds-rail li[data-state="correct"][aria-current="step"],.ds-rail li[data-state="incorrect"][aria-current="step"]{outline:2px solid var(--primary);outline-offset:1px}
+.ds-rail .ico{font-weight:800;margin-right:2px}
 .ds-rail li[data-state="todo"]{color:var(--text-3)}
 .ds-rail li[data-state="todo"] .n{background:transparent;border:1.5px dashed var(--border-strong);color:var(--text-3)}
 .ds-rail.readonly li{opacity:.85}

@@ -8,7 +8,7 @@ import { useSession } from '../stores/session'
 import StatusBadge from '../components/StatusBadge.vue'
 
 interface Feature { key: string; step: number; uc: string; title: string; summary: string; route: string; roles: string[]; gates: string[]; state: 'available' | 'locked' | 'restricted'; lockReason: string | null }
-interface Matrix { roles: { key: string; label: string }[]; permissions: { key: string; label: string; roles: string[] }[] }
+interface Matrix { roles: { key: string; label: string }[]; permissions: { key: string; label: string; roles: string[]; testOnlyRoles?: string[] }[] }
 interface Summary {
   pipeline: { key: string; label: string; value: number; sub: string }[]
   gates: { gate_code: string; gate_name: string; current_blocks: number }[]
@@ -42,6 +42,14 @@ const pipe = (k: string) => summary.value?.pipeline.find((p) => p.key === k)
 const blocked = computed(() => (summary.value?.gates ?? []).reduce((a, g) => a + Number(g.current_blocks), 0))
 const available = computed(() => features.value.filter((f) => f.state === 'available'))
 const others = computed(() => features.value.filter((f) => f.state !== 'available'))
+// 2차 (FR-292·293, R2-9): 로그인 전에는 '무엇을 연습하나요 → 어떻게 시작하나요'를 먼저, 내부 정보(게이트·UC·권한표)는 '자세히 보기'에 접어 둔다
+const guest = computed(() => !s.loggedIn)
+const PRACTICE = [
+  { t: '실제 업무 화면과 같은 연습 화면', d: '급여·회계·영업 프로그램을 그대로 재현한 화면에 직접 입력해 봅니다. 실제 업무에는 영향이 없습니다.' },
+  { t: '틀리면 이유를 알려 주는 디지털 사수', d: '내가 고른 답, 사규가 요구하는 것, 둘의 차이를 한 줄씩 알려 줍니다. 궁금한 점은 바로 물어볼 수 있습니다.' },
+  { t: '채점과 수료 기준 확인', d: '미션을 마치면 단계별 점수와 감점 이유, 수료 기준까지 얼마나 남았는지 볼 수 있습니다.' }
+]
+const START = ['로그인하고 시작하기를 눌러 사내 계정으로 로그인합니다', '내 실습에서 배정된 시나리오를 고릅니다', '단계마다 제출하고 디지털 사수의 피드백을 확인합니다']
 </script>
 <template>
   <div class="page dash">
@@ -52,7 +60,7 @@ const others = computed(() => features.value.filter((f) => f.state !== 'availabl
         <p>사내 업무 프로그램을 재현한 연습 화면에서 모의 실습을 하고, AI ‘디지털 사수’에게서 사규(SOP) 조문을 근거로 한 교정 피드백을 받습니다.
           모든 실습 데이터는 원본 개인정보 없이 마스킹·합성된 값입니다.</p>
         <div v-if="!s.loggedIn" class="cta">
-          <button class="ds-btn primary lg" @click="s.loginOpen = true">로그인하고 시작하기</button>
+          <button class="ds-btn primary lg" data-testid="start-login" @click="s.openLogin($event.currentTarget)">로그인하고 시작하기</button>
           <span class="muted">오른쪽 위 <b>로그인</b>에서 역할별 시험 계정을 고를 수 있습니다</span>
         </div>
         <div v-else class="cta">
@@ -61,7 +69,7 @@ const others = computed(() => features.value.filter((f) => f.state !== 'availabl
           <router-link to="/work" class="ds-btn primary">내 작업 목록</router-link>
         </div>
       </div>
-      <ul class="values" aria-label="서비스 원칙">
+      <ul v-if="!guest" class="values" aria-label="서비스 원칙">
         <li><b>I</b><span><strong>근거 있는 피드백</strong>AI 문장은 해당 단계에 연결된 SOP 조문만 인용할 때 표시하고, 그 밖에는 조문 원문으로 대체합니다.</span></li>
         <li><b>II</b><span><strong>우회 없는 통제 지점</strong>G0~G9 조건을 못 채우면 진행을 막고 사유·해제 주체·다음 행동을 알려 줍니다. 관리자도 해제할 수 없습니다.</span></li>
         <li><b>III</b><span><strong>원본 민감 값 미저장</strong>반입한 원본 값은 메모리에서만 다루고 변환 값만 남깁니다.</span></li>
@@ -71,8 +79,19 @@ const others = computed(() => features.value.filter((f) => f.state !== 'availabl
 
     <p v-if="err" class="ds-inline-warn" role="alert">{{ err }}</p>
 
-    <div class="section-title"><h2>업무 흐름</h2><span>여섯 단계가 이어지며, 단계마다 통제 지점(게이트)이 있습니다{{ summary ? ' · 실시간 집계' : '' }}</span></div>
-    <ol class="flow">
+    <template v-if="guest">
+      <div class="section-title"><h2>무엇을 연습하나요</h2></div>
+      <ul class="practice">
+        <li v-for="p in PRACTICE" :key="p.t" class="panel"><strong>{{ p.t }}</strong><p>{{ p.d }}</p></li>
+      </ul>
+      <div class="section-title"><h2>어떻게 시작하나요</h2></div>
+      <ol class="howto">
+        <li v-for="(h, i) in START" :key="i"><span class="fn">{{ i + 1 }}</span>{{ h }}</li>
+      </ol>
+    </template>
+
+    <div v-if="!guest" class="section-title"><h2>업무 흐름</h2><span>여섯 단계가 이어지며, 단계마다 통제 지점(게이트)이 있습니다{{ summary ? ' · 실시간 집계' : '' }}</span></div>
+    <ol v-if="!guest" class="flow">
       <li v-for="f in FLOW" :key="f.key" class="flow-step">
         <div class="fhead"><span class="fn">{{ f.n }}</span><strong>{{ f.title }}</strong><span class="ds-badge draft">{{ f.gates }}</span></div>
         <div class="fwho">{{ f.who }}</div>
@@ -117,25 +136,56 @@ const others = computed(() => features.value.filter((f) => f.state !== 'availabl
       </section>
     </template>
 
-    <div class="section-title"><h2>주요 기능</h2><span>번호는 업무 흐름 순서입니다 · 역할에 따라 이용 범위가 달라집니다 (RBAC)</span></div>
+    <div class="section-title"><h2>주요 기능</h2><span>{{ guest ? '로그인하면 역할에 맞는 기능이 열립니다' : '번호는 업무 흐름 순서입니다 · 역할에 따라 이용 범위가 달라집니다 (RBAC)' }}</span></div>
     <div class="grid">
       <article v-for="f in [...available, ...others]" :key="f.key" class="card" :class="{ locked: f.state !== 'available' }">
-        <div class="top"><span class="step">{{ f.step }}</span><h3>{{ f.title }}</h3><span class="ds-badge draft">{{ f.uc }}</span></div>
+        <div class="top"><span v-if="!guest" class="step">{{ f.step }}</span><h3>{{ f.title }}</h3><span v-if="!guest" class="ds-badge draft">{{ f.uc }}</span></div>
         <p>{{ f.summary }}</p>
-        <div class="roles">이용 역할: {{ f.roles.join(' · ') }}<template v-if="f.gates.length"> · 통제 지점 {{ f.gates.join('·') }}</template></div>
+        <div class="roles">이용 역할: {{ f.roles.join(' · ') }}<template v-if="!guest && f.gates.length"> · 통제 지점 {{ f.gates.join('·') }}</template></div>
         <div v-if="f.lockReason" class="reason" role="note">{{ f.lockReason }}</div>
         <router-link v-if="f.state === 'available'" :to="f.route" class="ds-btn primary sm">열기</router-link>
-        <button v-else class="ds-btn sm" aria-disabled="true" @click="f.state === 'locked' && (s.loginOpen = true)">{{ f.state === 'locked' ? '로그인 필요' : '권한 없음' }}</button>
+        <button v-else class="ds-btn sm" aria-disabled="true" @click="f.state === 'locked' && s.openLogin($event.currentTarget)">{{ f.state === 'locked' ? '로그인 필요' : '권한 없음' }}</button>
       </article>
     </div>
 
-    <template v-if="matrix">
+    <details v-if="guest" class="more" data-testid="more-details">
+      <summary>자세히 보기 — 서비스 원칙, 업무 흐름과 통제 지점, 역할별 권한</summary>
+      <ul class="values" aria-label="서비스 원칙">
+        <li><b>I</b><span><strong>근거 있는 피드백</strong>AI 문장은 해당 단계에 연결된 SOP 조문만 인용할 때 표시하고, 그 밖에는 조문 원문으로 대체합니다.</span></li>
+        <li><b>II</b><span><strong>우회 없는 통제 지점</strong>G0~G9 조건을 못 채우면 진행을 막고 사유·해제 주체·다음 행동을 알려 줍니다. 관리자도 해제할 수 없습니다.</span></li>
+        <li><b>III</b><span><strong>원본 민감 값 미저장</strong>반입한 원본 값은 메모리에서만 다루고 변환 값만 남깁니다.</span></li>
+        <li><b>IV</b><span><strong>수치의 출처</strong>수료 기준, 무동작 시간, AI 응답 시간 등 모든 운영 수치는 결정 출처를 기록합니다.</span></li>
+      </ul>
+      <div class="section-title"><h2>업무 흐름</h2><span>여섯 단계가 이어지며, 단계마다 통제 지점(게이트)이 있습니다</span></div>
+      <ol class="flow">
+        <li v-for="f in FLOW" :key="f.key" class="flow-step">
+          <div class="fhead"><span class="fn">{{ f.n }}</span><strong>{{ f.title }}</strong><span class="ds-badge draft">{{ f.gates }}</span></div>
+          <div class="fwho">{{ f.who }}</div><div class="fdesc">{{ f.desc }}</div>
+        </li>
+      </ol>
+      <div class="grid">
+        <article v-for="f in features" :key="f.key" class="card mini"><div class="top"><span class="step">{{ f.step }}</span><h3>{{ f.title }}</h3><span class="ds-badge draft">{{ f.uc }}</span></div>
+          <div class="roles"><template v-if="f.gates.length">통제 지점 {{ f.gates.join('·') }}</template></div></article>
+      </div>
+      <template v-if="matrix">
+        <div class="section-title"><h2>역할별 권한 (RBAC)</h2><span>한 번에 활성 역할 하나로만 동작합니다</span></div>
+        <div class="tablewrap"><table class="ds-table matrix">
+          <thead><tr><th>권한</th><th v-for="r in matrix.roles" :key="r.key">{{ r.label }}</th></tr></thead>
+          <tbody><tr v-for="p in matrix.permissions" :key="p.key">
+            <td>{{ p.label }} <span class="mono muted">{{ p.key }}</span></td>
+            <td v-for="r in matrix.roles" :key="r.key" :class="{ y: p.roles.includes(r.key) }">{{ p.roles.includes(r.key) ? (p.testOnlyRoles?.includes(r.key) ? '시험 환경 한정' : '허용') : '–' }}</td>
+          </tr></tbody>
+        </table></div>
+      </template>
+    </details>
+
+    <template v-if="matrix && !guest">
       <div class="section-title"><h2>역할별 권한 (RBAC)</h2><span>한 사용자가 여러 역할을 가질 수 있지만 한 번에 활성 역할 하나로만 동작합니다 · 화면과 API 가 같은 표를 씁니다</span></div>
       <div class="tablewrap"><table class="ds-table matrix">
         <thead><tr><th>권한</th><th v-for="r in matrix.roles" :key="r.key" :class="{ me: s.me?.activeRole === r.key }">{{ r.label }}<span v-if="s.me?.activeRole === r.key" class="sr"> (현재 역할)</span></th></tr></thead>
         <tbody><tr v-for="p in matrix.permissions" :key="p.key">
           <td>{{ p.label }} <span class="mono muted">{{ p.key }}</span></td>
-          <td v-for="r in matrix.roles" :key="r.key" :class="{ y: p.roles.includes(r.key), me: s.me?.activeRole === r.key }">{{ p.roles.includes(r.key) ? '허용' : '–' }}</td>
+          <td v-for="r in matrix.roles" :key="r.key" :class="{ y: p.roles.includes(r.key), me: s.me?.activeRole === r.key }">{{ p.roles.includes(r.key) ? (p.testOnlyRoles?.includes(r.key) ? '시험 환경 한정' : '허용') : '–' }}</td>
         </tr></tbody>
       </table></div>
       <p class="muted note">관리자는 조회·감독 역할입니다. 점수 확정, 게이트 해제, 강제 게시·강제 수료 권한은 어떤 역할에도 없습니다. 역할 부여·회수는 IT 담당자만 하며 본인 역할은 바꿀 수 없습니다.</p>
@@ -163,6 +213,16 @@ const others = computed(() => features.value.filter((f) => f.state !== 'availabl
 .matrix td.y{color:var(--primary);font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .note{font-size:12.5px;margin-top:12px}
+.practice{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
+.practice strong{font-size:15px}
+.practice p{margin:6px 0 0;font-size:14px;color:var(--text-2)}
+.howto{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
+.howto li{display:flex;gap:10px;align-items:center;font-size:14.5px}
+.more{margin-top:var(--sp-6);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4);background:var(--surface)}
+.more summary{cursor:pointer;font-weight:700}
+.more .values{margin-top:var(--sp-3)}
+.card.mini p{display:none}
+@media (max-width:900px){.practice{grid-template-columns:1fr}}
 @media (max-width:1000px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}.flow-step + .flow-step::before{display:none}}
 @media (max-width:600px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>

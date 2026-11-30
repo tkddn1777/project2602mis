@@ -3,7 +3,7 @@
 import { Router } from 'express'
 import { db } from '../../platform/db.js'
 import { config } from '../../platform/config.js'
-import { can, MATRIX, PERMISSION_LABEL, ROLE_LABEL, ROLES, type Permission, type Role } from '../../platform/rbac.js'
+import { can, effectivePermissions, isTestEnvOnly, PERMISSION_LABEL, ROLE_LABEL, ROLES, type Permission, type Role } from '../../platform/rbac.js'
 import { requireAuth } from '../../platform/session.js'
 
 export const dashboard = Router()
@@ -44,7 +44,7 @@ dashboard.get('/dashboard/features', async (req, res) => {
       lockReason: !role ? '로그인 후 이용할 수 있습니다. ' + lockReasonFor(f) : can(role, f.permission) ? null : `현재 역할(${ROLE_LABEL[role]})로는 이용할 수 없습니다. ${lockReasonFor(f)}`
     })),
     // RBAC 매트릭스: 화면·API 가 같은 표를 쓴다
-    matrix: { roles: ROLES.map((r) => ({ key: r, label: ROLE_LABEL[r] })), permissions: (Object.keys(PERMISSION_LABEL) as Permission[]).map((p) => ({ key: p, label: PERMISSION_LABEL[p], roles: rolesFor(p) })) },
+    matrix: { roles: ROLES.map((r) => ({ key: r, label: ROLE_LABEL[r] })), permissions: (Object.keys(PERMISSION_LABEL) as Permission[]).map((p) => ({ key: p, label: PERMISSION_LABEL[p], roles: rolesFor(p), testOnlyRoles: ROLES.filter((r) => isTestEnvOnly(r, p)) })) },
     testAuth: config.testAuth, testLlm: config.testLlm
   })
 })
@@ -67,5 +67,5 @@ dashboard.get('/dashboard/summary', requireAuth, async (req, res) => {
       SUM(k.judgment_status='met') AS met, SUM(k.issue_status='issued') AS issued, SUM(k.cnt_withheld + k.cnt_appeal + k.cnt_ungraded) AS pending
     FROM curriculum c LEFT JOIN v_assignment_kpi k ON k.curriculum_id=c.curriculum_id GROUP BY c.curriculum_id, c.name, c.job_family ORDER BY c.curriculum_id`) : []
   const grading = await db.rows("SELECT display_status, COUNT(*) AS n FROM v_grading_status GROUP BY display_status ORDER BY display_status")
-  res.json({ pipeline, gates, curricula, grading, permissions: MATRIX[role].map((p) => PERMISSION_LABEL[p]) })
+  res.json({ pipeline, gates, curricula, grading, permissions: effectivePermissions(role).map((p) => PERMISSION_LABEL[p]) })
 })

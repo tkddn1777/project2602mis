@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { db, tx } from '../../platform/db.js'
 import { config } from '../../platform/config.js'
 import { badRequest, forbidden, HttpError, notFound } from '../../platform/errors.js'
-import { MATRIX, PERMISSION_LABEL, ROLES, ROLE_LABEL, type Role } from '../../platform/rbac.js'
+import { effectivePermissions, testEnvironment, PERMISSION_LABEL, ROLES, ROLE_LABEL, type Role } from '../../platform/rbac.js'
 import { createSession, destroySession, requireAuth, requirePermission, setActiveRole } from '../../platform/session.js'
 import { realSso } from '../../adapters/sso/index.js'
 import { gateBlock, raiseGate } from '../m13-evidence/gate.service.js'
@@ -21,7 +21,7 @@ async function me(userId: number, roles: Role[], activeRole: Role) {
   return {
     userId, displayName: u?.display_name ?? '', nameMasked: maskName(u?.display_name ?? ''), jobFamily: u?.job_family ?? null,
     roles, activeRole, roleLabels: Object.fromEntries(roles.map((r) => [r, ROLE_LABEL[r]])),
-    permissions: MATRIX[activeRole], permissionLabels: MATRIX[activeRole].map((p) => PERMISSION_LABEL[p]), expertJobs: jobs,
+    permissions: effectivePermissions(activeRole), permissionLabels: effectivePermissions(activeRole).map((p) => PERMISSION_LABEL[p]), testEnvironment: testEnvironment(), expertJobs: jobs,
     idleTimeoutMin: config.idleTimeoutMin, testAuth: config.testAuth, testLlm: config.testLlm
   }
 }

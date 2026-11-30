@@ -1,6 +1,6 @@
 // M06 저작·게시 (US2, FR-020~026, T064~T067). 게시된 판은 불변이며 새 판으로만 고친다.
 // 담당 직무(expert_job)의 시나리오만 수정·게시할 수 있다. 같은 직무 다른 전문가의 수정은 허용하고 이력을 남긴다.
-// 쓰기 소유: scenario, scenario_version, version_task, scenario_mission, scenario_step, step_choice, step_clause_link, exception_case, task_candidate, scenario_edit_log
+// 쓰기 소유: step_field_explanation, step_recall_field, rubric_criterion, scenario, scenario_version, version_task, scenario_mission, scenario_step, step_choice, step_clause_link, exception_case, task_candidate, scenario_edit_log
 import { Router, type Request } from 'express'
 import { db, tx, type Db } from '../../platform/db.js'
 import { badRequest, conflict, forbidden, notFound } from '../../platform/errors.js'
@@ -20,7 +20,7 @@ function assertJob(req: Request, job: string, write = false) {
   if (write && a.activeRole !== 'expert') throw forbidden('시나리오 저작은 현업 전문가만 할 수 있습니다')
 }
 async function versionOr404(id: number, answers = false): Promise<VersionOut> {
-  const v = await loadVersion(id, { answers })
+  const v = await loadVersion(id, { answers, authoring: true })
   if (!v) throw notFound('시나리오 판을 찾을 수 없습니다')
   return v
 }
@@ -83,9 +83,10 @@ authoring.post('/scenarios/:id/versions', requirePermission('scenario.author'), 
   const vid = await tx(async (c) => {
     const no = (await c.num('SELECT COALESCE(MAX(version_no),0) FROM scenario_version WHERE scenario_id=?', [sid])) + 1
     const v = (await c.exec("INSERT INTO scenario_version (scenario_id, version_no, status, created_by) VALUES (?,?,'draft',?)", [sid, no, req.auth!.userId])).insertId
+    // 클론 화면을 먼저 복사한다(입력 칸 해설이 화면 필드를 가리키므로, 2차 trg_sfe_bi)
+    await copyCloneScreens(c, from?.version_id ?? null, v)
     if (from) await writeContent(c, v, toCompose(from))
     else await c.exec('INSERT INTO scenario_mission (version_id, mission_no) VALUES (?,1)', [v])
-    await copyCloneScreens(c, from?.version_id ?? null, v)
     await c.exec("INSERT INTO scenario_edit_log (version_id, action, revision, edited_by) VALUES (?, 'create', 0, ?)", [v, req.auth!.userId])
     return v
   })
@@ -103,16 +104,24 @@ authoring.get('/scenario-versions/:id', requirePermission('scenario.read'), asyn
 })
 
 // ── 초안 저장 (T065) ─────────────────────────────────────────
-interface ComposeStep { stepNo: number; candidateId: number; type: string; situationText?: string | null; cloneScreenKey?: string | null; modelAnswer?: string | null; rubricCriteria?: string | null; rubricMaxScore?: number | null; clauseIds: number[]; choices?: { label: string; nextStepNo: number | null; isTerminal: boolean }[] }
-interface Compose { taskCandidateIds: number[]; missions: { missionNo: number; steps: ComposeStep[] }[]; exceptionCases: { missionNo: number | null; stepNo: number | null; description: string }[] }
+interface ComposeStep { stepNo: number; candidateId: number; type: string; situationText?: string | null; cloneScreenKey?: string | null; modelAnswer?: string | null; rubricCriteria?: string | null; rubricMaxScore?: number | null; clauseIds: number[]
+  choices?: { label: string; nextStepNo: number | null; isTerminal: boolean; explanationText?: string | null }[]
+  // 2차 (FR-227·252·267)
+  criterionSummary?: string | null; fieldExplanations?: { fieldKey: string; explanationText: string }[]
+  recallFields?: { datasetFieldName: string; label: string }[]; rubricItems?: { label: string }[] }
+interface Compose { taskCandidateIds: number[]; missions: { missionNo: number; targetRecordNo?: number | null; steps: ComposeStep[] }[]; exceptionCases: { missionNo: number | null; stepNo: number | null; description: string }[] }
 
 function toCompose(v: VersionOut): Compose {
   return {
     taskCandidateIds: v.tasks.map((t) => t.candidate_id),
-    missions: v.missions.map((m) => ({ missionNo: m.mission_no, steps: m.steps.map((s) => ({
+    missions: v.missions.map((m) => ({ missionNo: m.mission_no, targetRecordNo: m.target_record_no, steps: m.steps.map((s) => ({
       stepNo: s.step_no, candidateId: s.candidate_id, type: s.step_type, situationText: s.situation_text, cloneScreenKey: s.clone_screen_key,
       modelAnswer: s.model_answer ?? null, rubricCriteria: s.rubric_criteria, rubricMaxScore: s.rubric_max_score, clauseIds: s.clauses.map((c) => c.clause_id),
-      choices: s.choices.map((c) => ({ label: c.label, nextStepNo: c.next_step_no, isTerminal: !!c.is_terminal }))
+      choices: s.choices.map((c) => ({ label: c.label, nextStepNo: c.next_step_no, isTerminal: !!c.is_terminal, explanationText: c.explanation_text ?? null })),
+      criterionSummary: s.criterion_summary ?? null,
+      fieldExplanations: (s.field_explanations ?? []).map((f) => ({ fieldKey: f.field_key, explanationText: f.explanation_text })),
+      recallFields: (s.recall_fields ?? []).map((f) => ({ datasetFieldName: f.dataset_field_name, label: f.label })),
+      rubricItems: (s.rubric_items ?? []).map((r) => ({ label: r.label }))
     })) })),
     exceptionCases: v.exception_cases.map((e) => ({ missionNo: e.mission_no, stepNo: e.step_no, description: e.description }))
   }
@@ -125,11 +134,33 @@ function validateCompose(p: Compose) {
     const hasC = !!String(s.rubricCriteria ?? '').trim(), hasS = s.rubricMaxScore != null && String(s.rubricMaxScore) !== ''
     if (hasC !== hasS) throw badRequest(`미션 ${m.missionNo} 단계 ${s.stepNo}: Rubric 은 기준과 배점을 함께 입력합니다`)
     if (hasS && !(Number(s.rubricMaxScore) > 0)) throw badRequest(`미션 ${m.missionNo} 단계 ${s.stepNo}: 배점은 양수입니다`)
+    if ((s.rubricItems ?? []).some((r) => String(r.label ?? '').trim()) && s.type !== 'narrative') throw badRequest(`미션 ${m.missionNo} 단계 ${s.stepNo}: 평가 기준 항목은 서술 단계에만 넣습니다`)
+    const long = [s.criterionSummary, ...(s.choices ?? []).map((c) => c.explanationText), ...(s.fieldExplanations ?? []).map((f) => f.explanationText)].some((t) => String(t ?? '').length > 1000)
+    if (long) throw badRequest(`미션 ${m.missionNo} 단계 ${s.stepNo}: 기준 요약·해설은 1,000자 이내입니다`)
+    if ((s.rubricItems ?? []).some((r) => String(r.label ?? '').length > 300)) throw badRequest(`미션 ${m.missionNo} 단계 ${s.stepNo}: 평가 기준 항목은 300자 이내입니다`)
+  }
+  for (const m of p.missions) if (m.targetRecordNo != null && String(m.targetRecordNo) !== '' && !(Number.isInteger(Number(m.targetRecordNo)) && Number(m.targetRecordNo) >= 1)) throw badRequest(`미션 ${m.missionNo}: 대상 레코드 번호는 1 이상의 정수입니다`)
+}
+// 2차 (P2-R3): 해설·기준 요약은 그 단계 연결 조문 번호를 포함해야 한다. 트리거가 한 번 더 막는다
+async function assertExplanationsCite(c: Db, p: Compose) {
+  const ids = [...new Set(p.missions.flatMap((m) => (m.steps ?? []).flatMap((s) => s.clauseIds ?? [])).map(Number))]
+  const codes = new Map((ids.length ? await c.rows<{ clause_id: number; clause_code: string }>('SELECT clause_id, clause_code FROM sop_clause WHERE clause_id IN (?)', [ids]) : []).map((x) => [x.clause_id, x.clause_code]))
+  for (const m of p.missions) for (const s of m.steps ?? []) {
+    const mine = (s.clauseIds ?? []).map((i) => codes.get(Number(i))).filter(Boolean) as string[]
+    const texts: [string, string | null | undefined][] = [['기준 요약', s.criterionSummary], ...(s.choices ?? []).map((ch) => [`선택지 '${ch.label}' 해설`, ch.explanationText] as [string, string | null | undefined]),
+      ...(s.fieldExplanations ?? []).map((f) => [`입력 칸 '${f.fieldKey}' 해설`, f.explanationText] as [string, string | null | undefined])]
+    for (const [what, t] of texts) {
+      if (!String(t ?? '').trim()) continue
+      if (!mine.some((code) => String(t).includes(code))) throw badRequest(`미션 ${m.missionNo} 단계 ${s.stepNo}: ${what}에 이 단계에 연결된 조문 번호(${mine.join(', ') || '연결 조문 없음'})를 적어야 합니다`)
+    }
   }
 }
 async function writeContent(c: Db, vid: number, p: Compose) {
   const stepIds = (await c.rows<{ step_id: number }>('SELECT s.step_id FROM scenario_step s JOIN scenario_mission m ON m.mission_id=s.mission_id WHERE m.version_id=?', [vid])).map((x) => x.step_id)
   if (stepIds.length) {
+    await c.exec('DELETE FROM step_field_explanation WHERE step_id IN (?)', [stepIds])
+    await c.exec('DELETE FROM step_recall_field WHERE step_id IN (?)', [stepIds])
+    await c.exec('DELETE FROM rubric_criterion WHERE step_id IN (?)', [stepIds])
     await c.exec('DELETE FROM step_choice WHERE step_id IN (?)', [stepIds])
     await c.exec('DELETE FROM step_clause_link WHERE step_id IN (?)', [stepIds])
   }
@@ -142,7 +173,8 @@ async function writeContent(c: Db, vid: number, p: Compose) {
   for (const id of cand) vt.set(id, (await c.exec('INSERT INTO version_task (version_id, candidate_id) VALUES (?,?)', [vid, id])).insertId)
   const idOf = new Map<string, number>()
   for (const m of p.missions) {
-    const mid = (await c.exec('INSERT INTO scenario_mission (version_id, mission_no) VALUES (?,?)', [vid, m.missionNo])).insertId
+    const tgt = m.targetRecordNo != null && String(m.targetRecordNo) !== '' ? Number(m.targetRecordNo) : null
+    const mid = (await c.exec('INSERT INTO scenario_mission (version_id, mission_no, target_record_no) VALUES (?,?,?)', [vid, m.missionNo, tgt])).insertId
     for (const s of m.steps ?? []) {
       const hasR = !!String(s.rubricCriteria ?? '').trim()
       const sid = (await c.exec(`INSERT INTO scenario_step (mission_id, step_no, version_task_id, step_type, situation_text, clone_screen_key, model_answer, rubric_criteria, rubric_max_score)
@@ -150,12 +182,20 @@ async function writeContent(c: Db, vid: number, p: Compose) {
         hasR ? String(s.rubricCriteria).trim() : null, hasR ? Number(s.rubricMaxScore) : null])).insertId
       idOf.set(`${m.missionNo}:${s.stepNo}`, sid)
       for (const cl of new Set(s.clauseIds ?? [])) await c.exec('INSERT INTO step_clause_link (step_id, clause_id) VALUES (?,?)', [sid, cl])
+      // 2차: 기준 요약은 조문 연결 뒤에(트리거 P1), 칸 해설·재표시·평가 기준 항목
+      if (String(s.criterionSummary ?? '').trim()) await c.exec('UPDATE scenario_step SET criterion_summary=? WHERE step_id=?', [String(s.criterionSummary).trim(), sid])
+      for (const f of s.fieldExplanations ?? []) if (String(f.explanationText ?? '').trim()) await c.exec('INSERT INTO step_field_explanation (step_id, field_key, explanation_text) VALUES (?,?,?)', [sid, f.fieldKey, String(f.explanationText).trim()])
+      let n = 0
+      for (const f of s.recallFields ?? []) if (String(f.datasetFieldName ?? '').trim() && String(f.label ?? '').trim()) await c.exec('INSERT INTO step_recall_field (step_id, sort_no, dataset_field_name, label) VALUES (?,?,?,?)', [sid, ++n, f.datasetFieldName.trim(), f.label.trim()])
+      let k = 0
+      for (const r of s.rubricItems ?? []) if (String(r.label ?? '').trim()) await c.exec('INSERT INTO rubric_criterion (step_id, item_no, label) VALUES (?,?,?)', [sid, ++k, r.label.trim()])
     }
   }
   for (const m of p.missions) for (const s of m.steps ?? []) {
     for (const ch of s.choices ?? []) {
       const next = ch.nextStepNo ? idOf.get(`${m.missionNo}:${ch.nextStepNo}`) ?? null : null
-      await c.exec('INSERT INTO step_choice (step_id, label, next_step_id, is_terminal) VALUES (?,?,?,?)', [idOf.get(`${m.missionNo}:${s.stepNo}`), ch.label, ch.isTerminal ? null : next, ch.isTerminal ? 1 : 0])
+      const ex = String(ch.explanationText ?? '').trim() || null
+      await c.exec('INSERT INTO step_choice (step_id, label, next_step_id, is_terminal, explanation_text) VALUES (?,?,?,?,?)', [idOf.get(`${m.missionNo}:${s.stepNo}`), ch.label, ch.isTerminal ? null : next, ch.isTerminal ? 1 : 0, ex])
     }
   }
   for (const e of p.exceptionCases ?? []) {
@@ -176,6 +216,7 @@ authoring.post('/scenario-versions/:id/compose', requirePermission('scenario.aut
   const rev = await tx(async (c) => {
     const r = await c.exec('UPDATE scenario_version SET revision=revision+1 WHERE version_id=? AND revision=?', [vid, v.revision])
     if (!r.affectedRows) throw conflict('다른 사용자가 먼저 저장했습니다', { reason: 'revision' })
+    await assertExplanationsCite(c, p)
     await writeContent(c, vid, p)
     await c.exec("INSERT INTO scenario_edit_log (version_id, action, revision, edited_by) VALUES (?, 'save', ?, ?)", [vid, v.revision + 1, req.auth!.userId])
     return v.revision + 1
@@ -196,12 +237,21 @@ export async function findings(vid: number): Promise<{ blocks: Finding[]; warnin
     if (s.step_type === 'branch' && !s.choices.length) out.push({ level: 'block', code: 'NO_CHOICE', message: `미션 ${s.mission_no} 단계 ${s.step_no}: 분기 선택지가 없습니다`, ...at })
     for (const c of s.choices) {
       if (!c.is_terminal && !c.next_step_id) out.push({ level: 'block', code: 'DANGLING', message: `미션 ${s.mission_no} 단계 ${s.step_no}: 선택지 '${c.label}'의 다음 단계가 없습니다(끊긴 분기)`, ...at })
-      if (c.next_step_no != null && c.next_step_no <= s.step_no) out.push({ level: 'block', code: 'BACKWARD', message: `미션 ${s.mission_no} 단계 ${s.step_no}: 선택지 '${c.label}'가 앞 단계로 되돌아가 종단이 없습니다`, ...at })
+      if (c.next_step_no != null && c.next_step_no <= s.step_no) out.push({ level: 'block', code: 'BACKWARD', message: `미션 ${s.mission_no} 단계 ${s.step_no}: 선택지 '${c.label}'가 앞 단계로 되돌아가 마지막 단계가 없습니다`, ...at })
     }
+    // 2차 (P2-R3, FR-227): 해설·기준 요약의 조문 번호가 지금 연결 조문인가 / 해설 미등록 안내
+    const codes = s.clauses.map((c) => c.clause_code)
+    const cites = (t: string | null | undefined) => !t || codes.some((code) => t.includes(code))
+    const bad = [s.criterion_summary, ...s.choices.map((c) => c.explanation_text), ...(s.field_explanations ?? []).map((f) => f.explanation_text)].filter((t) => !cites(t))
+    if (bad.length) out.push({ level: 'block', code: 'EXPL_UNLINKED', message: `미션 ${s.mission_no} 단계 ${s.step_no}: 기준 요약·해설에 적힌 조문이 이 단계에 연결되어 있지 않습니다`, ...at })
+    const noExpl = s.step_type === 'branch' ? s.choices.some((c) => !c.explanation_text) : s.step_type === 'form' ? !(s.field_explanations ?? []).length : false
+    if (noExpl) out.push({ level: 'info', code: 'NO_EXPLANATION', message: `미션 ${s.mission_no} 단계 ${s.step_no}: 오답 해설이 없는 ${s.step_type === 'branch' ? '선택지' : '입력 칸'}는 AI가 만든 문장(근거 검증 통과 시)으로 안내합니다`, ...at })
     if (s.rubric_criteria == null) out.push({ level: 'warn', code: 'G6', message: `미션 ${s.mission_no} 단계 ${s.step_no}: Rubric 이 없어 이 미션은 채점되지 않습니다(미채점 G6)`, ...at })
     if (s.step_type === 'form' && !v.clone_screens.some((c) => c.screen_key === s.clone_screen_key)) out.push({ level: 'warn', code: 'NO_SCREEN', message: `미션 ${s.mission_no} 단계 ${s.step_no}: 입력 폼에 연결된 클론 화면 정의가 없습니다`, ...at })
     if (s.step_type !== 'narrative' && !s.model_answer && s.rubric_criteria) out.push({ level: 'warn', code: 'NO_ANSWER', message: `미션 ${s.mission_no} 단계 ${s.step_no}: 모범 답안이 없어 채점 시 0점 처리됩니다`, ...at })
   }
+  for (const m of v.missions) if (m.steps.some((s) => s.step_type === 'form') && m.target_record_no == null)
+    out.push({ level: 'warn', code: 'NO_TARGET', message: `미션 ${m.mission_no}: 대상 레코드가 지정되지 않아 입력 폼 단계에서 레코드를 자동 선택하지 않습니다`, missionNo: m.mission_no })
   if (steps.length && steps.every((s) => s.step_type === 'narrative')) out.push({ level: 'block', code: 'NARRATIVE_ONLY', message: '서술 단계만으로는 게시할 수 없습니다' })
   if (v.tasks.length > 5) out.push({ level: 'warn', code: 'TASKS_GT5', message: `선택한 업무가 ${v.tasks.length}건입니다(권장 3~5건)` })
   if (v.tasks.length < 3) out.push({ level: 'info', code: 'TASKS_LT3', message: `선택한 업무가 ${v.tasks.length}건입니다. 3~5건을 권장합니다` })

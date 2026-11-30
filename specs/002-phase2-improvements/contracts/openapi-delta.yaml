@@ -1,0 +1,207 @@
+openapi: 3.1.0
+info:
+  title: 디지털 사수 온보딩 시뮬레이터 API — 2차 변경분
+  version: 0.2.0
+  description: >
+    1차 계약(specs/001-digital-sasu-onboarding/contracts/openapi.yaml)에 대한 변경분이다.
+    여기 없는 경로는 1차 그대로다. 새 경로는 없고, 기존 경로의 요청·응답 필드만 늘어난다(하위 호환: 필드 추가만, 삭제·의미 변경 없음).
+    게이트 해제 API를 외부에 열지 않는 1차 원칙은 그대로다(헌장 원칙 II).
+servers:
+  - url: /api/v1
+paths:
+  /me:
+    get:
+      summary: "[변경] 활성 역할의 유효 권한에 시험 권한 반영 (FR-213, P2-R6)"
+      responses:
+        '200':
+          description: permissions 에 시험 환경에서만 admin·it 에 practice.run, result.own.read, test.llm.mode 가 포함된다. trainee 에는 test.llm.mode 가 절대 없다.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+  /runs:
+    get:
+      summary: "[변경] 시험 권한 역할은 배정 없이 현재 게시 판 전체를 본다 (P2-R6)"
+      responses:
+        '200': {description: '각 항목에 testMode(boolean) 추가. 신입사원 목록 규칙(1차 FR-033)은 그대로'}
+    post:
+      summary: "[변경] 시험 권한 역할이 시작하면 test_mode=TRUE, assignment_id=NULL"
+      responses:
+        '201': {description: 'testMode 포함'}
+  /runs/{id}:
+    get:
+      summary: "[변경] 단계 판정·대상 레코드·재표시 정보 (FR-201, 241~245, 251~255)"
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        '200':
+          description: 1차 응답 + 아래 필드
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  run:
+                    type: object
+                    properties:
+                      testMode: {type: boolean}
+                  missions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        missionNo: {type: integer}
+                        targetRecordNo: {type: [integer, 'null'], description: 'NULL 이면 대상 미지정 또는 데이터셋 범위 밖'}
+                        targetNotice: {type: [string, 'null'], description: '대상 안내가 없을 때 보일 시스템 문구'}
+                  steps:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        verdict: {type: string, enum: [correct, incorrect, submitted, none], description: 'FR-201 규칙 판정. 최신 정상 제출 기준. none=미제출'}
+                        recall:
+                          type: array
+                          items: {type: object, properties: {label: {type: string}, value: {type: string, description: '대상 레코드의 변환 값'}}}
+                        feedback:
+                          type: array
+                          items: {$ref: '#/components/schemas/Turn'}
+                  canUseTestLlm: {type: boolean, description: '활성 역할에 test.llm.mode 가 있고 시험용 AI 가 켜졌을 때만 true (FR-211·213)'}
+  /runs/{id}/attempts:
+    post:
+      summary: "[변경] recordNo 추가, llmMode 는 시험 권한이 있을 때만 반영 (FR-212, FR-254)"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stepId: {type: integer}
+                values: {type: object}
+                choiceId: {type: [integer, 'null']}
+                recordNo: {type: [integer, 'null'], description: '입력 폼에서 고른 레코드'}
+                llmMode: {type: string, enum: [match, mismatch, delay, fail], description: '활성 역할에 test.llm.mode 가 없으면 서버가 무시한다'}
+      responses:
+        '201':
+          description: 1차 응답 + progress.complete 이면 feedback.nextActionShown 은 시스템 문구 "최종 제출로 채점을 받으세요"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  feedback: {$ref: '#/components/schemas/Turn'}
+                  verdict: {type: string, enum: [correct, incorrect, submitted]}
+        '409':
+          description: "G4 위반(1차 그대로). 최종 제출 조건 문구는 '마지막 단계까지 모두 제출해야 합니다'(FR-283)"
+  /runs/{id}/end:
+    post:
+      summary: "[변경] llmMode 반영 조건은 attempts 와 같다. 거부 문구 변경 (FR-283)"
+      responses:
+        '409': {description: "'마지막 단계까지 모두 제출해야 최종 제출할 수 있습니다'"}
+  /feedback/compose:
+    post:
+      summary: "[변경] 질문 턴은 판정 없이 answer 를 돌려준다 (FR-231~235)"
+      responses:
+        '201':
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Turn'}
+  /mission-gradings/{id}:
+    get:
+      summary: "[변경] 수료 기준 대비 표시와 빠진 평가 기준 항목 (FR-261~268)"
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  testMode: {type: boolean}
+                  criteria:
+                    type: object
+                    description: 현재 적용 completion_criteria. 화면은 이 값만 쓴다(원칙 IV)
+                    properties: {pct: {type: integer}, decidedBy: {type: string}, decidedAt: {type: string, format: date}}
+                  rate:
+                    type: object
+                    properties:
+                      mission: {type: [number, 'null'], description: '이 미션 객관 득점률(%)'}
+                      scenario: {type: [number, 'null'], description: 'v_run_objective_rate. 미션이 1개면 mission 과 같다'}
+                      scenarioComplete: {type: boolean, description: '같은 실습의 모든 미션 채점이 끝났는가'}
+                      verdict: {type: string, enum: [met, unmet, pending]}
+                      pendingReason: {type: [string, 'null'], description: '미채점·서술 평가 보류·이의 검토 대기·다른 미션 미채점'}
+                  lines:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        missingCriteria:
+                          type: array
+                          items: {type: object, properties: {itemNo: {type: integer}, label: {type: string}}}
+                        criteriaItemized: {type: boolean, description: 'false 면 "이 판은 평가 기준이 항목으로 나뉘어 있지 않습니다"'}
+  /grading-lines/{id}/resolution:
+    post:
+      summary: "[변경] 선택적 missingCriterionIds 추가. 사유 필수 규칙은 1차 그대로 (P2-R9)"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                missingCriterionIds: {type: array, items: {type: integer}, description: '해당 단계 항목만 허용. 아니면 400'}
+  /scenario-versions/{id}:
+    get:
+      summary: "[변경] 저작 데이터에 2차 필드 포함"
+      responses:
+        '200': {description: "missions[].targetRecordNo, steps[].criterionSummary, steps[].choices[].explanationText, steps[].fieldExplanations[], steps[].recallFields[], steps[].rubricItems[]"}
+  /scenario-versions/{id}/compose:
+    post:
+      summary: "[변경] 초안 저장에 2차 필드 포함 (FR-227·253·267)"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                missions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      targetRecordNo: {type: [integer, 'null'], minimum: 1}
+                      steps:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            criterionSummary: {type: [string, 'null'], maxLength: 1000}
+                            choices: {type: array, items: {type: object, properties: {explanationText: {type: [string, 'null'], maxLength: 1000}}}}
+                            fieldExplanations: {type: array, items: {type: object, properties: {fieldKey: {type: string}, explanationText: {type: string, maxLength: 1000}}}}
+                            recallFields: {type: array, items: {type: object, properties: {datasetFieldName: {type: string}, label: {type: string}}}}
+                            rubricItems: {type: array, items: {type: object, properties: {label: {type: string, maxLength: 300}}}, description: '서술 단계만'}
+      responses:
+        '200': {description: 저장됨}
+        '400': {description: "해설·기준 요약에 연결 조문 번호가 없음(P1), 서술이 아닌 단계에 rubricItems, 클론 화면에 없는 fieldKey"}
+        '409': {description: '게시된 판 또는 revision 불일치(1차 그대로)'}
+  /scenario-versions/{id}/findings:
+    get:
+      summary: "[변경] 게시 조건 추가 (FR-227·253, P2-R3·R7)"
+      responses:
+        '200': {description: "block EXPL_UNLINKED(해설·기준 요약의 조문 번호가 연결 조문이 아님) · warn NO_TARGET(입력 폼 미션에 대상 레코드 없음) · info NO_EXPLANATION(해설 미등록). BACKWARD 문구에서 '종단' 제거"}
+components:
+  schemas:
+    Me:
+      type: object
+      properties:
+        activeRole: {type: string}
+        permissions: {type: array, items: {type: string}}
+        testEnvironment: {type: boolean}
+    Turn:
+      type: object
+      description: 1차 필드(turn_id, turn_kind, outcome, guide_text, next_action_text, clauses, gate) + 2차 필드
+      properties:
+        isCorrect: {type: [boolean, 'null'], description: "submission 턴에서만 값. question·reanalysis 는 null (FR-231). 화면 판정은 steps.verdict 를 쓴다"}
+        myAnswer: {type: [string, 'null'], description: "'내 답'. 늘 표시"}
+        criterion: {type: [object, 'null'], properties: {text: {type: string}, source: {type: string, enum: [expert, ai]}}, description: "'조문 기준'. ai 출처는 outcome=matched 일 때만 값"}
+        gap: {type: [object, 'null'], properties: {text: {type: string}, source: {type: string, enum: [expert, ai]}}, description: "'차이'. 규칙은 criterion 과 같음"}
+        answer: {type: [string, 'null'], description: '추가 질문 답변. outcome=matched 일 때만'}
+        nextActionShown: {type: [string, 'null']}
+        testLlmMode: {type: [string, 'null'], enum: [match, mismatch, delay, fail, null]}
+        legacy: {type: boolean, description: '2차 이전 턴(세 줄 컬럼 없음). 화면은 1차 방식으로 표시'}

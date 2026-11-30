@@ -181,6 +181,7 @@ case "${1:-}" in
     start_db; wait_port "$DB_PORT" "mariadb" 60
     migrate_and_seed
     start_one "$BACKEND_NAME" "$BACKEND_DIR" start
+    is_online "$FRONTEND_NAME" 2>/dev/null || rm -rf "$FRONTEND_DIR/node_modules/.vite"
     start_one "$FRONTEND_NAME" "$FRONTEND_DIR" dev
     pm2 save >/dev/null 2>&1 || true
     health_check
@@ -194,6 +195,8 @@ case "${1:-}" in
     start_db; wait_port "$DB_PORT" "mariadb" 60
     migrate_and_seed
     restart_one "$BACKEND_NAME" "$BACKEND_DIR" start
+    # 2차 (R2-9, research P2-R13): Vite 의존성 사전 번들 캐시가 손상되면 개발 서버가 응답하지 않는다. 재시작 때 캐시를 지운다
+    rm -rf "$FRONTEND_DIR/node_modules/.vite"
     restart_one "$FRONTEND_NAME" "$FRONTEND_DIR" dev
     health_check
     ;;

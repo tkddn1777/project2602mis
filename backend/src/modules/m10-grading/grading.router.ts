@@ -6,6 +6,7 @@ import { config } from '../../platform/config.js'
 import { badRequest, conflict, forbidden, HttpError, notFound } from '../../platform/errors.js'
 import { isOverdue, toHolidaySet } from '../../platform/business-days.js'
 import { requireAuth, requirePermission } from '../../platform/session.js'
+import { can } from '../../platform/rbac.js'
 import { clearGate, gateBlock } from '../m13-evidence/gate.service.js'
 import { gradingView } from './grading.service.js'
 import { inputsOf } from '../m09-feedback/feedback.service.js'
@@ -15,13 +16,22 @@ export const grading = Router()
 // 본인 결과(신입사원). 관리자는 예외 건(미채점·이의·보류)만 마스킹 이름으로
 grading.get('/mission-gradings', requireAuth, async (req, res) => {
   const a = req.auth!
-  if (a.activeRole === 'trainee') {
+  // 본인 결과: 신입사원, 또는 시험 환경에서 실습 권한을 가진 관리자·IT(시험 모드 결과만 있음, FR-213)
+  if (a.activeRole === 'trainee' || (a.activeRole !== 'admin' && can(a.activeRole, 'result.own.read'))) {
     return res.json(await db.rows(`SELECT g.grading_id, g.run_id, s.code, s.title, v.version_no, m.mission_no, g.submitted_at, g.confirmed_at, gs.display_status, gs.expert_confirmed,
         (SELECT SUM(e.score) FROM v_effective_line e WHERE e.grading_id=g.grading_id AND e.line_status='scored') AS score,
-        (SELECT SUM(e.rubric_max_score) FROM v_effective_line e WHERE e.grading_id=g.grading_id) AS max_score
+        (SELECT SUM(e.rubric_max_score) FROM v_effective_line e WHERE e.grading_id=g.grading_id) AS max_score, r.test_mode
       FROM mission_grading g JOIN v_grading_status gs ON gs.grading_id=g.grading_id JOIN practice_run r ON r.run_id=g.run_id
       JOIN scenario s ON s.scenario_id=r.scenario_id JOIN scenario_version v ON v.version_id=r.version_id JOIN scenario_mission m ON m.mission_id=g.mission_id
       WHERE r.trainee_id=? ORDER BY g.grading_id DESC`, [a.userId]))
+  }
+  // 관리자는 1차와 같이 예외 건 목록. 시험 환경에서 본인 시험 결과는 ?mine=1 (FR-213)
+  if (a.activeRole === 'admin' && req.query.mine === '1' && can('admin', 'result.own.read')) {
+    return res.json(await db.rows(`SELECT g.grading_id, g.run_id, s.code, s.title, v.version_no, m.mission_no, g.submitted_at, g.confirmed_at, gs.display_status, gs.expert_confirmed, r.test_mode,
+        (SELECT SUM(e.score) FROM v_effective_line e WHERE e.grading_id=g.grading_id AND e.line_status='scored') AS score,
+        (SELECT SUM(e.rubric_max_score) FROM v_effective_line e WHERE e.grading_id=g.grading_id) AS max_score
+      FROM mission_grading g JOIN v_grading_status gs ON gs.grading_id=g.grading_id JOIN practice_run r ON r.run_id=g.run_id JOIN scenario s ON s.scenario_id=r.scenario_id
+      JOIN scenario_version v ON v.version_id=r.version_id JOIN scenario_mission m ON m.mission_id=g.mission_id WHERE r.trainee_id=? ORDER BY g.grading_id DESC`, [a.userId]))
   }
   if (a.activeRole === 'admin') return res.json(await adminList())
   throw forbidden('현재 역할로는 채점 결과 목록을 볼 수 없습니다')
@@ -36,7 +46,7 @@ async function adminList() {
       (SELECT COUNT(*) FROM work_request w JOIN gate_event e ON e.event_id=w.event_id WHERE e.gate_code='G6' AND e.subject_id=g.grading_id) AS rubric_requested
     FROM mission_grading g JOIN v_grading_status gs ON gs.grading_id=g.grading_id JOIN practice_run r ON r.run_id=g.run_id
     JOIN v_user_public p ON p.user_id=r.trainee_id JOIN scenario s ON s.scenario_id=r.scenario_id JOIN scenario_version v ON v.version_id=r.version_id
-    WHERE gs.display_status IN ('ungraded_g6','appeal_pending','narrative_withheld_g7') ORDER BY g.grading_id DESC`)
+    WHERE gs.display_status IN ('ungraded_g6','appeal_pending','narrative_withheld_g7') AND r.test_mode = FALSE ORDER BY g.grading_id DESC`)
   const now = new Date()
   return list.map((x) => ({ ...x, delayed: x.display_status !== 'ungraded_g6' && isOverdue(new Date(x.occurred_at.replace(' ', 'T')), now, h, config.expertDelayBusinessDays) }))
 }
@@ -46,7 +56,7 @@ grading.get('/mission-gradings/:id', requireAuth, async (req, res) => {
   const a = req.auth!
   const g = await gradingView(Number(req.params.id))
   if (!g) throw notFound()
-  const own = g.trainee_id === a.userId && a.activeRole === 'trainee'
+  const own = g.trainee_id === a.userId && can(a.activeRole, 'result.own.read')
   const adminOk = a.activeRole === 'admin'
   const expertOk = a.activeRole === 'expert' && a.expertJobs.includes(String(g.job_family)) && g.trainee_id !== a.userId
   if (!own && !adminOk && !expertOk) throw forbidden('본인의 채점 결과만 볼 수 있습니다')
@@ -126,15 +136,16 @@ grading.get('/expert-queue/:kind/:id', requirePermission('expert.queue'), async 
     WHERE a.run_id=? AND a.step_id=? AND NOT EXISTS (SELECT 1 FROM validation_error e WHERE e.attempt_id=a.attempt_id) ORDER BY a.attempt_id DESC LIMIT 1`, [base.run_id, base.step_id])
   const appeal = kind === 'appeal' ? await db.one('SELECT note, filed_at FROM appeal WHERE appeal_id=?', [id]) : null
   const line = g?.lines.find((l) => l.step_id === base.step_id) ?? null
+  const rubricItems = await db.rows('SELECT criterion_id, item_no, label FROM rubric_criterion WHERE step_id=? ORDER BY item_no', [base.step_id])
   res.json({
-    ...base, own_case: base.trainee_id === req.auth!.userId || base.filed_by === req.auth!.userId, step, clauses, appeal, line,
+    ...base, own_case: base.trainee_id === req.auth!.userId || base.filed_by === req.auth!.userId, step, clauses, appeal, line, rubricItems,
     submission: att ? { choice: att.choice_label, inputs: await inputsOf(att.attempt_id) } : null,
     grading: g ? { trainee: g.trainee, code: g.code, title: g.title, version_no: g.version_no, display_status: g.display_status } : null, resolved
   })
 })
 
 // 확정: 서비스에서 점검한 뒤 trg_resolution_bi 가 한 번 더 막는다. 먼저 확정한 쪽이 유효하고 나중 시도는 409 + 기존 결과 (FR-063)
-async function resolve(kind: 'withheld' | 'appeal', id: number, userId: number, jobs: string[], body: { decision?: string; score?: number; clauseId?: number; reason?: string }) {
+async function resolve(kind: 'withheld' | 'appeal', id: number, userId: number, jobs: string[], body: { decision?: string; score?: number; clauseId?: number; reason?: string; missingCriterionIds?: number[] }) {
   const { q, resolved } = await queueItem(kind, id)
   if (!q && resolved) throw new HttpError(409, 'already_resolved', '다른 전문가가 먼저 확정했습니다. 기존 확정 결과를 확인하세요', undefined, { existing: resolved })
   if (!q) throw notFound()
@@ -153,12 +164,20 @@ async function resolve(kind: 'withheld' | 'appeal', id: number, userId: number, 
     if (s > step.rubric_max_score) throw badRequest(`점수는 배점(${step.rubric_max_score}점)을 넘을 수 없습니다`)
     if (!(await db.one('SELECT 1 FROM step_clause_link WHERE step_id=? AND clause_id=?', [q.step_id, Number(body.clauseId)]))) throw badRequest('근거 조문은 해당 단계에 연결된 조문만 고를 수 있습니다')
   }
+  // 2차 (FR-266, P2-R9): 빠진 평가 기준 항목(선택). 그 단계의 항목만
+  const missing = [...new Set((Array.isArray(body.missingCriterionIds) ? body.missingCriterionIds : []).map(Number))]
+  if (missing.length) {
+    if (kind !== 'withheld') throw badRequest('빠진 평가 기준 항목은 서술 평가 보류 건에서만 고릅니다')
+    const okIds = (await db.rows<{ criterion_id: number }>('SELECT criterion_id FROM rubric_criterion WHERE step_id=?', [q.step_id])).map((x) => x.criterion_id)
+    if (missing.some((m) => !okIds.includes(m))) throw badRequest('이 단계에 등록된 평가 기준 항목만 고를 수 있습니다')
+  }
   try {
     return await tx(async (c) => {
       const r = await c.exec('INSERT INTO expert_resolution (line_id, appeal_id, decision, score, basis_clause_id, reason, resolved_by) VALUES (?,?,?,?,?,?,?)',
         [kind === 'withheld' ? id : null, kind === 'appeal' ? id : null, decision, needScore ? Number(body.score) : null, needScore ? Number(body.clauseId) : null, reason, userId])
       // G7 해제는 확정 행 추가의 결과로만 일어난다 (원칙 II)
       if (kind === 'withheld') await clearGate(c, 'G7', id, userId)
+      for (const m of missing) await c.exec('INSERT INTO resolution_missing_criterion (resolution_id, criterion_id) VALUES (?,?)', [r.insertId, m])
       return r.insertId
     })
   } catch (e) {

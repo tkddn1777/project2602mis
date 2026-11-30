@@ -68,5 +68,15 @@ for (const f of walk(join(ROOT, 'platform'))) {
   for (const t of new Set(writesIn(readFileSync(f, 'utf8')))) if (!(PLATFORM_WRITES[rel] ?? []).includes(t)) errors.push(`${rel}: 플랫폼 계층이 ${t} 를 씀`)
 }
 
+// ── 3. 사용자 노출 금지어 (2차 T043, FR-202·283, P2-R12) ──
+// 문자열 리터럴 안의 '종단'(내부 용어)을 금지한다. 주석은 검사하지 않는다. 대상: 백엔드 src, 프런트엔드 src
+const FE = fileURLToPath(new URL('../../../frontend/src/', import.meta.url))
+const walkAny = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walkAny(p) : /\.(ts|vue)$/.test(p) ? [p] : [] })
+const stripComments = (src: string) => src.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1')
+for (const f of [...walkAny(ROOT), ...walkAny(FE)]) {
+  const src = stripComments(readFileSync(f, 'utf8'))
+  for (const [lit] of src.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`]*`|>[^<>{}\n]+</g)) if (lit.includes('종단')) errors.push(`${relative(join(ROOT, '..', '..'), f)}: 사용자 노출 문구에 '종단' — "${lit.slice(0, 60)}"`)
+}
+
 if (errors.length) { console.error(`모듈 경계 위반 ${errors.length}건\n` + errors.map((e) => '  ✗ ' + e).join('\n')); process.exit(1) }
 console.log(`모듈 경계 통과: 모듈 ${modules.length}개, 순환 없음, 소유 테이블 ${ownerOf.size}개`)

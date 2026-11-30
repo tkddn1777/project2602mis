@@ -7,6 +7,9 @@ import { detectKinds } from '../../platform/sensitive-patterns.js'
 import { llmAdapter, type LlmAdapter } from '../../adapters/llm/index.js'
 
 export const CITE_CONSTRAINT = '해당 단계에 연결된 SOP 조문만 인용할 것. 연결되지 않은 조문이나 외부 지식을 근거로 쓰지 말 것.'
+// 2차 (FR-231·232, P2-R4): 추가 질문에는 판정을 말하지 않고, 계산을 물으면 계산식과 제공된 값으로 계산 과정을 보인다
+export const QUESTION_CONSTRAINT = '질문에 답할 때 제출이 맞았는지 틀렸는지 판정을 말하지 말 것. 계산을 물으면 연결 조문의 계산식과 제공된 상황·데이터 값으로 계산 과정을 보일 것.'
+export const SUBMISSION_CONSTRAINT = '틀린 제출이면 criterion 에 연결 조문이 요구하는 처리를, gap 에 이 문제의 값(날짜·금액 등)을 들어 제출과 기준의 차이를 한 줄로 쓸 것. 모범 답안의 값은 쓰지 말 것.'
 
 export type Outcome<T> =
   | { status: 'ok'; data: T; ms: number }

@@ -4,7 +4,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, post, ApiError, type GateInfo } from '../api/client'
-import { EVALUATOR, JOB_LABEL, STEP_TYPE, fmtDate } from '../api/labels'
+import { EVALUATOR, JOB_LABEL, STEP_TYPE, TEST_MODE_LABEL, fmtDate } from '../api/labels'
 import GateBlock from '../components/GateBlock.vue'
 import NoticeBlock from '../components/NoticeBlock.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -13,13 +13,17 @@ import CiteChip from '../components/CiteChip.vue'
 import ClauseDrawer, { type Clause } from '../components/ClauseDrawer.vue'
 
 interface Line { line_id: number; step_id: number; step_no: number; step_type: string; task_name: string; rubric_criteria: string | null; rubric_max_score: number; evaluator: string; line_status: string; original_status: string | null
-  score: number | null; original_score: number | null; deduction_reason: string | null; original_reason: string | null; expert_confirmed: number; clause_code: string | null; clause_body: string | null; confirmed_at: string | null }
+  score: number | null; original_score: number | null; deduction_reason: string | null; original_reason: string | null; expert_confirmed: number; clause_code: string | null; clause_body: string | null; confirmed_at: string | null
+  missingCriteria?: { itemNo: number; label: string }[]; criteriaItemized?: boolean }
 interface G {
   grading_id: number; run_id: number; mission_no: number; submitted_at: string; confirmed_at: string | null; grading_status: string; display_status: string; trainee: string
   code: string; title: string; job_family: string; version_no: number; viewer: string; lines: Line[]; steps: { step_id: number; step_no: number; step_type: string; has_rubric: number }[]
   appeal: { appeal_id: number; step_no: number; note: string; filed_at: string; decision: string | null; score: number | null; reason: string | null; resolved_at: string | null } | null
   events: { event_id: number; gate_code: string; detail: string; raised_at: string; cleared_at: string | null }[]
   objective: { score: number; max: number }; narrative: { score: number; max: number; withheld: boolean }
+  // 2차 (FR-261~265): 기준값은 서버(completion_criteria)에서만 받는다
+  testMode: boolean; criteria: { pct: number; decidedBy: string; decidedAt: string } | null
+  rate: { mission: number | null; scenario: number | null; scenarioComplete: boolean; missionsTotal: number; verdict: 'met' | 'unmet' | 'pending'; pendingReason: string | null }
 }
 const route = useRoute()
 const id = Number(route.params.id)
@@ -53,6 +57,9 @@ const submitAppeal = () => act(async () => { await post(`/mission-gradings/${id}
   '판정 오류 신고를 접수했습니다. 담당 직무 전문가가 유지 또는 변경으로 처리합니다. 처리 전까지 점수는 확정이 아닙니다.')
 const noteLen = computed(() => note.value.trim().length)
 const DECISION: Record<string, string> = { keep: '판정 유지', change: '점수 변경', score: '점수 확정' }
+const VERDICT_TEXT = { met: '충족', unmet: '미달', pending: '판정 전' } as const
+const pct = (n: number | null | undefined) => (n == null ? '-' : `${Number(n.toFixed(2))}%`)
+const shownRate = computed(() => (g.value ? (g.value.rate.missionsTotal > 1 ? g.value.rate.scenario : g.value.rate.mission ?? g.value.rate.scenario) : null))
 </script>
 <template>
   <div v-if="g" class="page">
@@ -60,8 +67,15 @@ const DECISION: Record<string, string> = { keep: '판정 유지', change: '점�
     <div class="pagehead">
       <div><h1>{{ g.title }} · 미션 {{ g.mission_no }}</h1>
         <p class="lead"><span class="mono">{{ g.code }} v{{ g.version_no }}</span> · {{ JOB_LABEL[g.job_family] }} · {{ g.trainee }} · 제출 {{ fmtDate(g.submitted_at) }} · 당시 판의 배점·조문 기준</p></div>
-      <StatusBadge :value="g.display_status" />
+      <span class="chips"><span v-if="g.testMode" class="ds-badge wait">{{ TEST_MODE_LABEL }}</span><StatusBadge :value="g.display_status" /></span>
     </div>
+    <!-- 2차 (FR-261~265, R2-6): 점수 요약보다 위에 수료 기준 대비 -->
+    <section v-if="g.criteria" class="criteria" :data-verdict="g.rate.verdict" aria-label="수료 기준 대비">
+      <p class="headline">수료 기준 {{ g.criteria.pct }}% 대비 현재 객관 득점률 {{ pct(shownRate) }} · <b>{{ VERDICT_TEXT[g.rate.verdict] }}</b></p>
+      <p v-if="g.rate.verdict === 'pending'" class="small">판정 전 사유: {{ g.rate.pendingReason }}</p>
+      <p v-if="g.rate.missionsTotal > 1" class="small">이 미션 {{ pct(g.rate.mission) }} · 시나리오 전체 {{ pct(g.rate.scenario) }} — 수료 판정은 시나리오 전체 득점률로 합니다.</p>
+      <p class="small muted">객관 득점률은 분기·입력 폼 점수만 셉니다(서술 점수 제외). 참고 표시이며, 최종 수료는 과정 전체 판정(모든 시나리오 이수·미확정 0건 포함)으로 정합니다.</p>
+    </section>
     <p v-if="msg" class="okmsg" role="status">{{ msg }}</p>
     <p v-if="err" class="ds-inline-warn" role="alert">{{ err }}</p>
     <GateBlock v-if="gate" :gate="gate" />
@@ -89,7 +103,9 @@ const DECISION: Record<string, string> = { keep: '판정 유지', change: '점�
           <td><StatusBadge :value="l.line_status" /></td>
           <td>{{ l.line_status === 'scored' ? `${l.score} / ${l.rubric_max_score}` : `- / ${l.rubric_max_score}` }}
             <div v-if="l.expert_confirmed && l.original_score != null && l.original_score !== l.score" class="muted small">원 점수 {{ l.original_score }}</div></td>
-          <td class="small">{{ l.deduction_reason ?? (l.line_status === 'scored' ? '감점 없음' : '-') }}</td>
+          <td class="small"><template v-if="!l.missingCriteria?.length">{{ l.deduction_reason ?? (l.line_status === 'scored' ? '감점 없음' : '-') }}</template>
+            <ul v-if="l.missingCriteria?.length" class="miss" aria-label="빠진 평가 기준"><li v-for="m in l.missingCriteria" :key="m.itemNo">빠진 기준 {{ m.itemNo }}: {{ m.label }}</li></ul>
+            <div v-else-if="l.step_type === 'narrative' && l.criteriaItemized === false && l.score != null && l.score < l.rubric_max_score" class="muted">이 판은 평가 기준이 항목으로 나뉘어 있지 않습니다</div></td>
           <td><CiteChip v-if="l.clause_code" :code="l.clause_code" @open="drawer = { clause_code: l.clause_code!, body: l.clause_body ?? '' }" /></td>
         </tr>
         <tr v-if="!g.lines.length"><td colspan="7" class="empty">{{ ungraded ? '미채점 미션입니다' : '채점 항목이 없습니다' }}</td></tr>
@@ -131,3 +147,11 @@ const DECISION: Record<string, string> = { keep: '판정 유지', change: '점�
   </div>
   <div v-else class="page"><p v-if="err" class="ds-inline-warn" role="alert">{{ err }}</p><p v-else class="muted">불러오는 중…</p></div>
 </template>
+<style scoped>
+.criteria{border:1px solid var(--border);border-left:4px solid var(--border-strong);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin:0 0 var(--sp-4);background:var(--surface)}
+.criteria[data-verdict="met"]{border-left-color:var(--ok-fg);background:var(--ok-bg)}
+.criteria[data-verdict="unmet"]{border-left-color:var(--wait-fg);background:var(--wait-bg)}
+.criteria p{margin:0 0 4px}
+.criteria .headline{font-size:16px}
+.miss{margin:4px 0 0;padding-left:16px}
+</style>

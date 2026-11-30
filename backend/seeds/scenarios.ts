@@ -3,6 +3,9 @@
 export interface SeedStep {
   type: 'branch' | 'form' | 'narrative'; task: string; clauses: string[]; situation: string
   screen?: string; answer: string | Record<string, string>; criteria?: string; max: number; choices?: string[]
+  // 2차 저작 필드 (시험용 문구, 연결 조문 번호 포함)
+  criterionSummary?: string; choiceExpl?: Record<string, string>; fieldExpl?: Record<string, string>
+  recall?: { field: string; label: string }[]; rubricItems?: string[]
 }
 interface FieldDef { fieldKey: string; label: string; fieldType: string; rule?: Record<string, unknown>; errorCode?: string; datasetFieldName?: string }
 export interface SeedScenario {
@@ -135,3 +138,31 @@ export const SEED_SCENARIOS: SeedScenario[] = [
       { type: 'form', task: '견적 작성', clauses: ['SAL-1.2'], max: 20, screen: 'SAL_QUOTE', answer: { valid_days: '30' }, criteria: '유효 기간 입력', situation: '견적서의 유효 기간을 입력하세요.' }]]
   }
 ]
+
+// ── 2차 시드 판 (T034): PAY-001 새 판. 대상 레코드 #3, 재표시, 전문가 해설, 서술 평가 기준 항목 ─────
+// 해설·기준 요약은 모두 연결 조문 번호를 포함한다(원칙 I). 문구는 시험용이다(원칙 IV).
+// 시험용 합성 데이터의 입사일은 문제 상황과 무관한 값이라, 입사일은 문제 문장에 다시 적고 데이터셋에서는 성명·사번만 재표시한다.
+export const PHASE2_TARGET_RECORD = 3
+export const phase2Pay001: SeedStep[][] = [[
+  { type: 'branch', task: '일할 계산', clauses: ['PAY-3.1'], max: 10, choices: ['일할 계산 적용', '월 전액 지급'], answer: '일할 계산 적용',
+    criteria: '월 중 입사자에게 일할 계산을 적용',
+    situation: '2026-11-10에 입사한 신입 직원(가상인물 03, 레코드 #3)의 11월 급여 처리 방식을 고르세요.',
+    criterionSummary: 'PAY-3.1: 월 중간에 입사한 직원의 첫 달 급여는 입사일부터 말일까지 일할 계산해 지급합니다. (시험용)',
+    choiceExpl: { '월 전액 지급': '입사일이 월 중간(11-10)이라 PAY-3.1에 따라 일할 계산 대상입니다. 월 전액이 아니라 근무한 날만큼 지급합니다. (시험용)' } },
+  { type: 'form', task: '일할 계산', clauses: ['PAY-3.1', 'PAY-3.2'], max: 30, screen: 'PAY_PRORATE',
+    answer: { join_date: '2026-11-10', work_days: '21', prorated_amount: '2100000' },
+    criteria: '입사일·근무 일수(입사일 포함)·일할 금액(원 미만 절사)을 모두 정확히 입력',
+    situation: '가상인물 03(레코드 #3)은 2026-11-10에 입사했습니다. 월 급여는 3,000,000원이고 11월은 30일입니다. 급여 계산 화면에 입사일, 근무 일수, 일할 금액을 입력하세요.',
+    criterionSummary: 'PAY-3.1·PAY-3.2: 근무 일수는 입사일을 포함해 세고, 일할 금액은 월 급여 ÷ 달력상 일수 × 근무 일수에서 원 미만을 절사합니다. (시험용)',
+    fieldExpl: {
+      join_date: 'PAY-3.1: 입사일은 문제의 입사일(2026-11-10)을 그대로 입력합니다. (시험용)',
+      work_days: 'PAY-3.1: 근무 일수는 입사일을 포함해 셉니다(11-10부터 11-30까지). (시험용)',
+      prorated_amount: 'PAY-3.2: 일할 금액은 3,000,000 ÷ 30 × 근무 일수에서 원 미만을 절사합니다. (시험용)'
+    },
+    recall: [{ field: 'employee_name', label: '성명' }, { field: 'emp_no', label: '사번' }] },
+  { type: 'narrative', task: '비과세 처리', clauses: ['PAY-4.1'], max: 30,
+    answer: '식대는 월 20만 원 한도로 비과세 처리하고 초과분 5만 원은 과세 소득에 합산',
+    criteria: '비과세 한도(20만 원)와 초과분의 과세 합산을 근거 조문과 함께 설명',
+    situation: '가상인물 03은 식대로 월 25만 원을 받습니다. 식대의 비과세 처리 방법을 설명하세요.',
+    rubricItems: ['비과세 한도(월 20만 원) 명시', '초과분 5만 원 과세 합산', '근거 조문(PAY-4.1) 제시'] }
+]]

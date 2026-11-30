@@ -5,10 +5,12 @@
 // 사용: npm run seed            (비어 있을 때만)
 //       npm run seed -- --reset (전체 초기화 후 다시 넣음. gate_def·completion_criteria·schema_migration 은 유지)
 process.env.TEST_LLM_FAST = '1'
+// 신입사원 실습 시드가 불일치·장애 사례를 만들 수 있게 이 프로세스에서만 응답 모드 지정을 허용한다 (2차 FR-212 는 서버에서 그대로 적용)
+process.env.SEED_ALLOW_LLM_MODE = '1'
 import request from 'supertest'
 import { createApp } from '../src/app.js'
 import { db, pool } from '../src/platform/db.js'
-import { SEED_SCENARIOS, type SeedScenario, type SeedStep } from './scenarios.js'
+import { PHASE2_TARGET_RECORD, phase2Pay001, SEED_SCENARIOS, type SeedScenario, type SeedStep } from './scenarios.js'
 
 type Agent = ReturnType<typeof request.agent>
 const app = createApp()
@@ -110,15 +112,19 @@ async function loadRefs() {
   for (const c of await db.rows<{ clause_id: number; clause_code: string }>('SELECT clause_id, clause_code FROM sop_clause')) clauseId[c.clause_code] = c.clause_id
   for (const c of await db.rows<{ candidate_id: number; job_family: string; task_name: string }>('SELECT candidate_id, job_family, task_name FROM task_candidate')) candId[`${c.job_family}:${c.task_name}`] = c.candidate_id
 }
-function composeBody(s: SeedScenario, revision: number, steps = s.missions) {
+function composeBody(s: SeedScenario, revision: number, steps = s.missions, targets: (number | null)[] = []) {
   return {
     revision,
     taskCandidateIds: s.tasks.map((t) => candId[`${s.job}:${t}`]),
-    missions: steps.map((m, mi) => ({ missionNo: mi + 1, steps: m.map((st, si) => ({
+    missions: steps.map((m, mi) => ({ missionNo: mi + 1, targetRecordNo: targets[mi] ?? null, steps: m.map((st, si) => ({
       stepNo: si + 1, candidateId: candId[`${s.job}:${st.task}`], type: st.type, situationText: st.situation, cloneScreenKey: st.screen ?? null,
       modelAnswer: st.type === 'form' ? JSON.stringify(st.answer) : String(st.answer ?? ''), rubricCriteria: st.criteria ?? null, rubricMaxScore: st.criteria ? st.max : null,
       clauseIds: st.clauses.map((c) => clauseId[c]),
-      choices: (st.choices ?? []).map((label) => ({ label, nextStepNo: si + 2 <= m.length ? si + 2 : null, isTerminal: si + 2 > m.length }))
+      choices: (st.choices ?? []).map((label) => ({ label, nextStepNo: si + 2 <= m.length ? si + 2 : null, isTerminal: si + 2 > m.length, explanationText: st.choiceExpl?.[label] ?? null })),
+      criterionSummary: st.criterionSummary ?? null,
+      fieldExplanations: Object.entries(st.fieldExpl ?? {}).map(([fieldKey, explanationText]) => ({ fieldKey, explanationText })),
+      recallFields: (st.recall ?? []).map((r) => ({ datasetFieldName: r.field, label: r.label })),
+      rubricItems: (st.rubricItems ?? []).map((label) => ({ label }))
     })) })),
     exceptionCases: (s.exceptions ?? []).map((e) => ({ missionNo: 1, stepNo: e[0], description: e[1] }))
   }
@@ -192,7 +198,29 @@ async function practice(trainee: string, code: string, b: Behave = {}) {
   return { runId, gradingIds }
 }
 
+// 2차 시드 판 (T034): PAY-001 의 새 판을 저작 API 로 만들고 게시한다. 기존 판·실습은 건드리지 않는다
+async function seedPhase2() {
+  const ex = await as('exp_pay1')
+  const sid = scenarioId['PAY-001'] ?? await db.num("SELECT scenario_id FROM scenario WHERE code='PAY-001'")
+  if (await db.one("SELECT 1 FROM scenario_mission m JOIN scenario_version v ON v.version_id=m.version_id WHERE v.scenario_id=? AND m.target_record_no IS NOT NULL", [sid])) {
+    console.log('2차 시드 판이 이미 있습니다'); return
+  }
+  const nv = await call(ex, 'post', `/scenarios/${sid}/versions`, {})
+  const cur = await call(ex, 'get', `/scenario-versions/${nv.versionId}`)
+  await call(ex, 'post', `/scenario-versions/${nv.versionId}/compose`, composeBody(specByCode['PAY-001']!, cur.revision, phase2Pay001, [PHASE2_TARGET_RECORD]))
+  await call(ex, 'post', `/scenario-versions/${nv.versionId}/approve`, { confirm: true })
+  console.log(`2차 시드 판 게시: PAY-001 version_id=${nv.versionId}`)
+}
+
 async function main() {
+  // 2차 배포용: 기존 데이터를 지우지 않고 2차 시드 판만 넣는다 (T071)
+  if (process.argv.includes('--only') && process.argv[process.argv.indexOf('--only') + 1] === 'phase2') {
+    for (const p of people) { const id = await db.num('SELECT user_id FROM app_user WHERE sso_subject=?', [`test.${p.key}`]); if (id) uid[p.key] = id }
+    await loadRefs()
+    await seedPhase2()
+    await db.exec('DELETE FROM app_session WHERE user_id=?', [uid.exp_pay1])
+    await pool.end(); return
+  }
   const reset = process.argv.includes('--reset')
   const existing = await db.num('SELECT COUNT(*) FROM app_user')
   if (existing && !reset) { console.log(`이미 시드가 있습니다(사용자 ${existing}명). 다시 넣으려면 --reset`); await pool.end(); return }
@@ -349,6 +377,7 @@ async function main() {
   await call(anon, 'post', `/auth-attempts/${f.body.gate.authAttemptId}/access-requests`, {}, [409])
   await anon.post('/api/v1/auth/test-login').send({ userId: 99999 })
 
+  await seedPhase2()
   await db.exec('DELETE FROM app_session') // 시드용 세션은 남기지 않는다
   const c = (t: string) => db.num(`SELECT COUNT(*) FROM ${t}`)
   console.log(`시드 완료 (${((Date.now() - t0) / 1000).toFixed(1)}초, API 호출 ${calls}회):`, JSON.stringify({

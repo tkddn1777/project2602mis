@@ -2,6 +2,7 @@
 // S2 시나리오 저작 (US2, T068): 미션·단계·선택지·조문 연결·모범 답안·Rubric·예외 케이스를 편집한다.
 // 게시 점검 패널(차단·경고·안내)에서 항목을 누르면 해당 단계로 이동한다. 되돌릴 수 없음을 확인한 뒤 게시한다.
 // 저장 실패 시 입력은 화면에 남고(revision 충돌 포함), 저장하지 않은 변경이 있으면 이탈 전에 확인한다.
+// 2차 (FR-227·253·267): 미션 대상 레코드, 단계 기준 요약·재표시 항목, 선택지·입력 칸 해설(연결 조문 번호 필수), 서술 평가 기준 항목.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { api, post, put, ApiError, type GateInfo } from '../api/client'
@@ -14,9 +15,10 @@ import StatusBadge from '../components/StatusBadge.vue'
 import CiteChip from '../components/CiteChip.vue'
 import ClauseDrawer, { type Clause } from '../components/ClauseDrawer.vue'
 
-interface Choice { label: string; nextStepNo: number | null; isTerminal: boolean }
-interface Step { stepNo: number; candidateId: number; type: string; situationText: string; cloneScreenKey: string; modelAnswer: string; rubricCriteria: string; rubricMaxScore: number | null; clauseIds: number[]; choices: Choice[] }
-interface Mission { missionNo: number; steps: Step[] }
+interface Choice { label: string; nextStepNo: number | null; isTerminal: boolean; explanationText: string }
+interface Step { stepNo: number; candidateId: number; type: string; situationText: string; cloneScreenKey: string; modelAnswer: string; rubricCriteria: string; rubricMaxScore: number | null; clauseIds: number[]; choices: Choice[]
+  criterionSummary: string; fieldExplanations: { fieldKey: string; explanationText: string }[]; recallFields: { datasetFieldName: string; label: string }[]; rubricItems: { label: string }[] }
+interface Mission { missionNo: number; targetRecordNo: number | null; steps: Step[] }
 interface Finding { level: string; code: string; message: string; missionNo?: number; stepNo?: number }
 interface Findings { blocks: Finding[]; warnings: Finding[]; infos: Finding[]; canPublish: boolean }
 interface SopClause { clause_id: number; clause_code: string; body: string; document: string }
@@ -24,7 +26,8 @@ interface Version {
   version_id: number; scenario_id: number; code: string; title: string; job_family: string; version_no: number; status: string; display_status: string; revision: number
   created_by: string; published_by: string | null; published_at: string | null; editable: boolean; current_version_no: number | null
   tasks: { candidate_id: number; task_name: string }[]
-  missions: { mission_no: number; steps: { step_no: number; step_type: string; candidate_id: number; situation_text: string | null; clone_screen_key: string | null; model_answer?: string | null; rubric_criteria: string | null; rubric_max_score: number | null; clauses: SopClause[]; choices: { label: string; next_step_no: number | null; is_terminal: number }[] }[] }[]
+  missions: { mission_no: number; target_record_no: number | null; steps: { step_no: number; step_type: string; candidate_id: number; situation_text: string | null; clone_screen_key: string | null; model_answer?: string | null; rubric_criteria: string | null; rubric_max_score: number | null; clauses: SopClause[]; choices: { label: string; next_step_no: number | null; is_terminal: number; explanation_text?: string | null }[]
+    criterion_summary?: string | null; field_explanations?: { field_key: string; explanation_text: string }[]; recall_fields?: { dataset_field_name: string; label: string }[]; rubric_items?: { label: string }[] }[] }[]
   exception_cases: { mission_no: number | null; step_no: number | null; description: string }[]
   clone_screens: { screen_key: string; program_name: string; title: string; fields: { field_key: string; label: string; field_type: string; rule: string | null; error_code: string | null; dataset_field_name: string | null }[] }[]
   history: { action: string; revision: number; edited_at: string; edited_by: string }[]; versions: { version_id: number; version_no: number; display_status: string }[]
@@ -55,12 +58,16 @@ const clauseMap = computed(() => new Map(clauses.value.map((c) => [c.clause_id, 
 
 function fromVersion(x: Version) {
   tasks.value = x.tasks.map((t) => t.candidate_id)
-  missions.value = x.missions.map((m) => ({ missionNo: m.mission_no, steps: m.steps.map((st) => ({
+  missions.value = x.missions.map((m) => ({ missionNo: m.mission_no, targetRecordNo: m.target_record_no ?? null, steps: m.steps.map((st) => ({
     stepNo: st.step_no, candidateId: st.candidate_id, type: st.step_type, situationText: st.situation_text ?? '', cloneScreenKey: st.clone_screen_key ?? '',
     modelAnswer: st.model_answer ?? '', rubricCriteria: st.rubric_criteria ?? '', rubricMaxScore: st.rubric_max_score, clauseIds: st.clauses.map((c) => c.clause_id),
-    choices: st.choices.map((c) => ({ label: c.label, nextStepNo: c.next_step_no, isTerminal: !!c.is_terminal }))
+    choices: st.choices.map((c) => ({ label: c.label, nextStepNo: c.next_step_no, isTerminal: !!c.is_terminal, explanationText: c.explanation_text ?? '' })),
+    criterionSummary: st.criterion_summary ?? '',
+    fieldExplanations: (st.field_explanations ?? []).map((f) => ({ fieldKey: f.field_key, explanationText: f.explanation_text })),
+    recallFields: (st.recall_fields ?? []).map((f) => ({ datasetFieldName: f.dataset_field_name, label: f.label })),
+    rubricItems: (st.rubric_items ?? []).map((r) => ({ label: r.label }))
   })) }))
-  if (!missions.value.length) missions.value = [{ missionNo: 1, steps: [] }]
+  if (!missions.value.length) missions.value = [{ missionNo: 1, targetRecordNo: null, steps: [] }]
   cases.value = x.exception_cases.map((e) => ({ missionNo: e.mission_no, stepNo: e.step_no, description: e.description }))
 }
 async function load() {
@@ -77,9 +84,19 @@ window.addEventListener('beforeunload', beforeUnload)
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 onBeforeRouteLeave(() => (dirty.value ? confirm('저장하지 않은 변경이 있습니다. 이 화면을 떠나면 변경 내용이 사라집니다. 떠날까요?') : true))
 
-function addStep(m: Mission) { m.steps.push({ stepNo: m.steps.length + 1, candidateId: tasks.value[0] ?? candidates.value[0]?.candidate_id ?? 0, type: 'branch', situationText: '', cloneScreenKey: '', modelAnswer: '', rubricCriteria: '', rubricMaxScore: null, clauseIds: [], choices: [{ label: '', nextStepNo: null, isTerminal: true }] }); mark() }
+function addStep(m: Mission) { m.steps.push({ stepNo: m.steps.length + 1, candidateId: tasks.value[0] ?? candidates.value[0]?.candidate_id ?? 0, type: 'branch', situationText: '', cloneScreenKey: '', modelAnswer: '', rubricCriteria: '', rubricMaxScore: null, clauseIds: [], choices: [{ label: '', nextStepNo: null, isTerminal: true, explanationText: '' }], criterionSummary: '', fieldExplanations: [], recallFields: [], rubricItems: [] }); mark() }
+// 해설·기준 요약은 이 단계에 연결된 조문 번호를 포함해야 저장된다 (서버·DB 가 한 번 더 확인)
+const codesOf = (st: Step) => st.clauseIds.map((id) => clauseMap.value.get(id)?.clause_code).filter(Boolean) as string[]
+const citeHint = (st: Step, t: string) => (!t.trim() || codesOf(st).some((c) => t.includes(c)) ? '' : `연결 조문 번호(${codesOf(st).join(', ') || '먼저 조문을 연결하세요'})를 적어야 저장됩니다`)
+const screenFields = (st: Step) => (v.value?.clone_screens.find((c) => c.screen_key === st.cloneScreenKey)?.fields ?? []).filter((f) => f.field_type !== 'readonly')
+const datasetFields = computed(() => [...new Set((v.value?.clone_screens ?? []).flatMap((c) => c.fields.map((f) => f.dataset_field_name).filter(Boolean)))] as string[])
+function fieldExpl(st: Step, key: string) {
+  let e = st.fieldExplanations.find((x) => x.fieldKey === key)
+  if (!e) { e = { fieldKey: key, explanationText: '' }; st.fieldExplanations.push(e) }
+  return e
+}
 function removeStep(m: Mission, i: number) { m.steps.splice(i, 1); m.steps.forEach((x, j) => (x.stepNo = j + 1)); mark() }
-function addMission() { missions.value.push({ missionNo: missions.value.length + 1, steps: [] }); mark() }
+function addMission() { missions.value.push({ missionNo: missions.value.length + 1, targetRecordNo: null, steps: [] }); mark() }
 function link(st: Step, id: number) { if (!st.clauseIds.includes(id)) st.clauseIds.push(id); mark() }
 function unlink(st: Step, id: number) { st.clauseIds = st.clauseIds.filter((x) => x !== id); mark() }
 const search = (key: string) => { const q = (clauseQuery.value[key] ?? '').trim(); return q ? clauses.value.filter((c) => c.clause_code.includes(q) || c.body.includes(q)).slice(0, 6) : [] }
@@ -93,7 +110,9 @@ async function goto(f: Finding) {
 async function save() {
   msg.value = ''; err.value = ''; gate.value = null
   try {
-    const r = await post<{ revision: number; findings: Findings }>(`/scenario-versions/${vid}/compose`, { revision: v.value!.revision, taskCandidateIds: tasks.value, missions: missions.value, exceptionCases: cases.value })
+    const body = missions.value.map((m) => ({ ...m, steps: m.steps.map((st) => ({ ...st, fieldExplanations: st.fieldExplanations.filter((f) => f.explanationText.trim()),
+      recallFields: st.recallFields.filter((f) => f.datasetFieldName && f.label.trim()), rubricItems: st.type === 'narrative' ? st.rubricItems.filter((r) => r.label.trim()) : [] })) }))
+    const r = await post<{ revision: number; findings: Findings }>(`/scenario-versions/${vid}/compose`, { revision: v.value!.revision, taskCandidateIds: tasks.value, missions: body, exceptionCases: cases.value })
     v.value!.revision = r.revision; findings.value = r.findings; dirty.value = false; msg.value = `저장했습니다 (저장 번호 ${r.revision}).`
   } catch (e) {
     const x = e as ApiError
@@ -147,6 +166,8 @@ const stepFindings = (m: number, n: number) => [...(findings.value?.blocks ?? []
         </section>
         <section v-for="m in missions" :key="m.missionNo" class="panel mission">
           <h3>미션 {{ m.missionNo }} <span class="muted small">단계 {{ m.steps.length }}개</span></h3>
+          <div class="ds-field target"><label :for="`tgt-${m.missionNo}`">대상 레코드 번호 <span class="muted small">(입력 폼 단계에서 자동 선택 · 비우면 NO_TARGET 경고)</span></label>
+            <input :id="`tgt-${m.missionNo}`" v-model.number="m.targetRecordNo" type="number" min="1" class="ds-input" style="max-width:120px" :readonly="!editable" @input="mark" /></div>
           <article v-for="(st, i) in m.steps" :id="`step-${m.missionNo}-${st.stepNo}`" :key="i" class="stepcard" tabindex="-1" :class="{ hasblock: stepFindings(m.missionNo, st.stepNo).some((f) => f.level === 'block') }">
             <div class="sh"><span class="step">{{ st.stepNo }}</span>
               <select v-model="st.type" :disabled="!editable" aria-label="단계 유형" @change="mark"><option v-for="(l, k) in STEP_TYPE" :key="k" :value="k">{{ l }}</option></select>
@@ -155,7 +176,7 @@ const stepFindings = (m: number, n: number) => [...(findings.value?.blocks ?? []
               <button v-if="editable" class="ds-btn sm quiet" @click="removeStep(m, i)">단계 삭제</button>
             </div>
             <ul v-if="stepFindings(m.missionNo, st.stepNo).length" class="sf"><li v-for="(f, k) in stepFindings(m.missionNo, st.stepNo)" :key="k"><span class="ds-badge" :class="f.level === 'block' ? 'block' : 'wait'">{{ f.code }}</span> {{ f.message }}</li></ul>
-            <div class="ds-field"><label>상황 설명</label><textarea v-model="st.situationText" class="ds-input ta" :readonly="!editable" rows="2" @input="mark"></textarea></div>
+            <div class="ds-field"><label>상황 설명 <span class="muted small">(이 단계에 필요한 정보 — 인물, 입사일 등 — 를 다시 적어 주세요)</span></label><textarea v-model="st.situationText" class="ds-input ta" :readonly="!editable" rows="2" @input="mark"></textarea></div>
             <div class="ds-field"><span class="lbl">근거 SOP 조문 (연결 필수 · G2)</span>
               <div class="chips"><span v-for="cid in st.clauseIds" :key="cid" class="chipwrap"><CiteChip :code="clauseMap.get(cid)?.clause_code ?? String(cid)" @open="openClause(cid, m.missionNo, st.stepNo)" /><button v-if="editable" class="x" :aria-label="`${clauseMap.get(cid)?.clause_code} 연결 해제`" @click="unlink(st, cid)">×</button></span>
                 <span v-if="!st.clauseIds.length" class="ds-cite unlinked">연결된 조문 없음</span></div>
@@ -165,14 +186,35 @@ const stepFindings = (m: number, n: number) => [...(findings.value?.blocks ?? []
             <div v-if="st.type === 'branch'" class="ds-field"><span class="lbl">선택지</span>
               <div v-for="(ch, k) in st.choices" :key="k" class="toolbar">
                 <input v-model="ch.label" class="ds-input" style="max-width:260px" :readonly="!editable" :aria-label="`선택지 ${k + 1}`" @input="mark" />
-                <label class="ds-check"><input v-model="ch.isTerminal" type="checkbox" :disabled="!editable" @change="ch.isTerminal && (ch.nextStepNo = null); mark()" /> 종단</label>
+                <label class="ds-check"><input v-model="ch.isTerminal" type="checkbox" :disabled="!editable" @change="ch.isTerminal && (ch.nextStepNo = null); mark()" /> 마지막 단계</label>
                 <select v-if="!ch.isTerminal" v-model.number="ch.nextStepNo" :disabled="!editable" aria-label="다음 단계" @change="mark"><option :value="null">다음 단계 선택</option><option v-for="x in m.steps.filter((y) => y.stepNo !== st.stepNo)" :key="x.stepNo" :value="x.stepNo">단계 {{ x.stepNo }}</option></select>
                 <button v-if="editable" class="ds-btn sm quiet" @click="st.choices.splice(k, 1); mark()">삭제</button>
+                <input v-model="ch.explanationText" class="ds-input expl" :readonly="!editable" :aria-label="`선택지 ${k + 1} 오답 해설`" placeholder="이 선택지를 골랐을 때의 오답 해설 (예: 입사일이 월 중간이라 PAY-3.1에 따라 …)" @input="mark" />
+                <span v-if="citeHint(st, ch.explanationText)" class="hintw">{{ citeHint(st, ch.explanationText) }}</span>
               </div>
-              <button v-if="editable" class="ds-btn sm" @click="st.choices.push({ label: '', nextStepNo: null, isTerminal: false }); mark()">선택지 추가</button>
+              <button v-if="editable" class="ds-btn sm" @click="st.choices.push({ label: '', nextStepNo: null, isTerminal: false, explanationText: '' }); mark()">선택지 추가</button>
             </div>
             <div v-if="st.type === 'form'" class="ds-field"><label>클론 화면</label>
               <select v-model="st.cloneScreenKey" class="ds-select" :disabled="!editable" @change="mark"><option value="">선택</option><option v-for="sc in v.clone_screens" :key="sc.screen_key" :value="sc.screen_key">{{ sc.screen_key }} · {{ sc.title }}</option></select></div>
+            <div v-if="st.type === 'form' && screenFields(st).length" class="ds-field"><span class="lbl">입력 칸별 오답 해설 <span class="muted small">(연결 조문 번호 포함)</span></span>
+              <div v-for="f in screenFields(st)" :key="f.field_key" class="toolbar"><span class="fl">{{ f.label }}</span>
+                <input v-model="fieldExpl(st, f.field_key).explanationText" class="ds-input expl" :readonly="!editable" :aria-label="`${f.label} 오답 해설`" @input="mark" />
+                <span v-if="citeHint(st, fieldExpl(st, f.field_key).explanationText)" class="hintw">{{ citeHint(st, fieldExpl(st, f.field_key).explanationText) }}</span></div></div>
+            <div v-if="st.type !== 'narrative'" class="ds-field"><label>조문 기준 요약 <span class="muted small">(오답 피드백의 '조문 기준' 줄 · 연결 조문 번호 포함 · 비우면 AI 문장)</span></label>
+              <textarea v-model="st.criterionSummary" class="ds-input ta" :readonly="!editable" rows="2" @input="mark"></textarea>
+              <span v-if="citeHint(st, st.criterionSummary)" class="hintw">{{ citeHint(st, st.criterionSummary) }}</span></div>
+            <div class="ds-field"><span class="lbl">이 단계에 다시 보일 정보 <span class="muted small">(대상 레코드의 변환 값)</span></span>
+              <div v-for="(rf, k) in st.recallFields" :key="k" class="toolbar">
+                <select v-model="rf.datasetFieldName" :disabled="!editable" aria-label="데이터셋 필드" @change="mark"><option value="">필드 선택</option><option v-for="df in datasetFields" :key="df" :value="df">{{ df }}</option></select>
+                <input v-model="rf.label" class="ds-input" style="max-width:160px" :readonly="!editable" aria-label="표시 이름" placeholder="표시 이름" @input="mark" />
+                <button v-if="editable" class="ds-btn sm quiet" @click="st.recallFields.splice(k, 1); mark()">삭제</button></div>
+              <button v-if="editable" class="ds-btn sm" @click="st.recallFields.push({ datasetFieldName: '', label: '' }); mark()">정보 추가</button></div>
+            <div v-if="st.type === 'narrative'" class="ds-field"><span class="lbl">평가 기준 항목 <span class="muted small">(서술 감점 사유에 빠진 항목으로 표시)</span></span>
+              <div v-for="(ri, k) in st.rubricItems" :key="k" class="toolbar"><span class="muted small">{{ k + 1 }}</span>
+                <input v-model="ri.label" class="ds-input expl" maxlength="300" :readonly="!editable" :aria-label="`평가 기준 항목 ${k + 1}`" @input="mark" />
+                <button v-if="editable && k > 0" class="ds-btn sm quiet" aria-label="위로" @click="st.rubricItems.splice(k - 1, 0, st.rubricItems.splice(k, 1)[0]!); mark()">↑</button>
+                <button v-if="editable" class="ds-btn sm quiet" @click="st.rubricItems.splice(k, 1); mark()">삭제</button></div>
+              <button v-if="editable" class="ds-btn sm" @click="st.rubricItems.push({ label: '' }); mark()">항목 추가</button></div>
             <div class="grid2">
               <div v-if="s.me?.activeRole === 'expert'" class="ds-field"><label>모범 답안 <span class="muted small">{{ st.type === 'form' ? '(필드별 JSON, 예: {"work_days":"21"})' : st.type === 'branch' ? '(정답 선택지 문구)' : '(핵심 서술)' }}</span></label>
                 <textarea v-model="st.modelAnswer" class="ds-input ta mono" :readonly="!editable" rows="2" @input="mark"></textarea></div>
@@ -247,5 +289,9 @@ const stepFindings = (m: number, n: number) => [...(findings.value?.blocks ?? []
 .findings .link:disabled{cursor:default}
 .hist{list-style:none;margin:0;padding:0;font-size:12.5px;display:grid;gap:4px;color:var(--text-2)}
 .cur{font-weight:700;text-decoration:none}
+.expl{flex:1;min-width:240px}
+.hintw{font-size:12px;color:var(--wait-fg)}
+.fl{min-width:90px;font-size:13px}
+.target{margin-bottom:var(--sp-2)}
 @media (max-width:1000px){.authoring{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
 </style>

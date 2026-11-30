@@ -47,3 +47,10 @@ Intent-Plan.md
 Thumbs.db
 .vscode/
 .idea/
+
+# ── 2차 배포 백업·스냅숏 ──
+backups/
+
+# ── Playwright 결과물 ──
+test-results/
+playwright-report/

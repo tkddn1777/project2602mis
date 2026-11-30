@@ -27,3 +27,8 @@ export const STATUS: Record<string, { text: string; tone: Tone }> = {
   available: { text: '이용 가능', tone: 'done' }, locked: { text: '로그인 필요', tone: 'wait' }, restricted: { text: '권한 없음', tone: 'draft' }
 }
 export const fmtDate = (v: unknown) => (v ? String(v).slice(0, 16) : '-')
+
+// 2차 라벨 (FR-214·227·242)
+export const VERDICT: Record<string, string> = { correct: '정답', incorrect: '오답·재시도 권장', submitted: '제출함', none: '미제출' }
+export const SOURCE_LABEL: Record<string, string> = { expert: '전문가 해설', ai: 'AI 생성' }
+export const TEST_MODE_LABEL = '시험 모드'

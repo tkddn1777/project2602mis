@@ -1,0 +1,83 @@
+// E2-02·03 (T042), E2-04 (T057), 주요 흐름: 세 줄 피드백·진행 표시·대상 레코드 (R2-2·4·5·7·8·10)
+import { expect, test } from '@playwright/test'
+import { loginAs, READONLY, startPay001 } from './helpers'
+
+test.skip(READONLY, '운영 도메인 점검에서는 실습 데이터를 만들지 않는다')
+test.beforeEach(async ({ page, request }) => {
+  await loginAs(page, request, (a) => a.roles.length === 1 && a.roles[0] === 'trainee' && a.jobFamily === 'payroll')
+})
+
+test('분기: 시도 전 오류 모양 없음 → 선택 없이 제출하면 오류와 초점, 라디오는 문구로 이름이 붙는다', async ({ page }) => {
+  const runId = await startPay001(page)
+  await page.goto(`/practice/${runId}`)
+  await expect(page.getByRole('radio', { name: '일할 계산 적용' })).toBeVisible()
+  await expect(page.locator('.why.err')).toHaveCount(0)
+  await expect(page.locator('.why', { hasText: '처리 방법을 하나 고르세요' })).toBeVisible()
+  // aria-disabled 버튼은 사용자가 누를 수 있다(사유 확인용). Playwright 는 비활성으로 보므로 force
+  await page.getByRole('button', { name: '단계 제출' }).click({ force: true })
+  await expect(page.locator('.why.err', { hasText: '처리 방법을 하나 고르세요' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: '일할 계산 적용' })).toBeFocused()
+  await expect(page.getByText(/종단/)).toHaveCount(0)
+})
+
+test('오답 → 세 줄과 주황 오답 표시, 다시 맞히면 초록 정답, 입력 폼은 대상 레코드 #3 자동 선택·칸 밀림 없음', async ({ page }) => {
+  const runId = await startPay001(page)
+  await page.goto(`/practice/${runId}`)
+  await page.getByRole('radio', { name: '월 전액 지급' }).check()
+  await page.getByRole('button', { name: '단계 제출' }).click()
+  const lines = page.locator('dl.lines').last()
+  await expect(lines.getByText('내 답')).toBeVisible()
+  await expect(lines).toContainText('월 전액 지급')
+  await expect(lines).toContainText('11-10')
+  await expect(lines).toContainText('전문가 해설')
+  const first = page.locator('.ds-rail li').first()
+  await expect(first).toHaveAttribute('data-state', 'incorrect')
+  await expect(first).toContainText('오답·재시도 권장')
+  await page.locator('#q').fill('왜 일할 계산인가요? 계산식도 알려주세요')
+  await page.getByRole('button', { name: '질문하기' }).click()
+  await expect(page.locator('.answer').last()).toContainText('계산식')
+  await expect(page.locator('.sasu')).not.toContainText('기준에 맞게 처리했습니다')
+  await page.getByRole('radio', { name: '일할 계산 적용' }).check()
+  await page.getByRole('button', { name: '다시 제출' }).click()
+  await expect(first).toHaveAttribute('data-state', 'correct')
+  await expect(first).toContainText('정답')
+  await page.getByRole('button', { name: '다음 단계로 →' }).click()
+  await expect(page.locator('#rec')).toHaveValue(/.*/)
+  await expect(page.locator('#rec option:checked')).toContainText('#3')
+  await expect(page.locator('.recall')).toContainText('가상인물 03')
+  // 칸 밀림 없음: 오류 표시 전후 각 칸의 위치(클론 프레임 기준, 스크롤과 무관)가 같다 (FR-271)
+  const pos = () => page.evaluate(() => {
+    const top = document.querySelector('.clone')!.getBoundingClientRect().top
+    return ['join_date', 'work_days', 'prorated_amount'].map((k) => Math.round(document.getElementById('cf-' + k)!.getBoundingClientRect().top - top))
+  })
+  const before = await pos()
+  await page.locator('#cf-work_days').fill('1,0a')
+  await expect(page.locator('#cf-work_days')).toHaveValue('10')
+  await expect(page.getByText('숫자만 입력할 수 있습니다')).toBeVisible()
+  await page.locator('#cf-work_days').fill('99')
+  await expect(page.locator('#ce-work_days')).not.toBeEmpty() // 범위 오류가 입력 중에 바로
+  expect(await pos()).toEqual(before)
+  await page.locator('#cf-join_date').fill('2026-11-10')
+  await page.locator('#cf-work_days').fill('21')
+  await page.locator('#cf-work_days').blur()
+  expect(await pos()).toEqual(before)
+  await expect(page.locator('#cf-join_date')).toHaveAttribute('type', 'date')
+})
+
+test('좁은 화면에서도 조문 패널 닫기가 보이고, 닫으면 근거 칩으로 초점이 돌아온다', async ({ page }) => {
+  const runId = await startPay001(page)
+  await page.setViewportSize({ width: 340, height: 640 })
+  await page.goto(`/practice/${runId}`)
+  const chip = page.locator('.situation .ds-cite').first()
+  await chip.click()
+  const close = page.locator('.clause-drawer').getByRole('button', { name: '닫기' })
+  await expect(close).toBeInViewport({ ratio: 1 }) // 슬라이드 전환이 끝난 뒤
+  await page.waitForTimeout(300)
+  const box = await close.boundingBox()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(340)
+  await page.locator('.clause-drawer .body').evaluate((b) => b.scrollTo(0, b.scrollHeight))
+  await expect(close).toBeInViewport()
+  await page.keyboard.press('Escape')
+  await expect(chip).toBeFocused()
+})

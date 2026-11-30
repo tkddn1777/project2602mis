@@ -1,9 +1,11 @@
 // M08 모의 실습 (US1, FR-045~050, T079, T081, T082).
 // - 실습은 시작 시 현재 게시 판과 탑재 데이터셋에 고정된다. 새 판이 게시돼도 진행 중 실습은 시작한 판으로 이어 한다.
 // - 시나리오당 진행 중 실습은 1개. '새로 시작'은 기존 건을 aborted 로 기록한 뒤에만 (삭제 없음).
-// - 모든 제출 시도와 위반을 보존하고 G4 를 서버에서 강제한다. 단계 제출 후에만 다음 단계, 종단까지 제출 후에만 최종 제출.
+// - 모든 제출 시도와 위반을 보존하고 G4 를 서버에서 강제한다. 단계 제출 후에만 다음 단계, 마지막 단계까지 제출 후에만 최종 제출.
+// - 2차: 단계 판정은 규칙(FR-201), 대상 레코드·재표시(FR-251~255), 시험용 AI 모드는 test.llm.mode 권한이 있을 때만(FR-212), 시험 모드 실습(FR-214).
 // 쓰기 소유: practice_run, step_attempt, step_input_value, validation_error, sandbox_error
-import { Router } from 'express'
+import { Router, type Request } from 'express'
+import { can } from '../../platform/rbac.js'
 import { db, tx } from '../../platform/db.js'
 import { config } from '../../platform/config.js'
 import { badRequest, conflict, forbidden, HttpError, notFound } from '../../platform/errors.js'
@@ -11,18 +13,26 @@ import { requirePermission } from '../../platform/session.js'
 import type { LlmMode } from '../../adapters/llm/index.js'
 import { loadVersion, nextStepId, type VersionOut } from '../m06-authoring/version.read.js'
 import { clearGate, gateBlock, raiseGate } from '../m13-evidence/gate.service.js'
-import { compose, turnsOfAttempt, turnView } from '../m09-feedback/feedback.service.js'
+import { compose, runVerdicts, turnsOfAttempt, turnView, type TurnView } from '../m09-feedback/feedback.service.js'
 import { assertNoSensitive } from '../m14-llm-gateway/sensitive-check.js'
 import { gradeRun, gradingView, pathAttempts } from '../m10-grading/grading.service.js'
 import { validateAll, type FieldDef } from './validation.service.js'
 
 export const practice = Router()
-const llmMode = (b: { llmMode?: string } | undefined): LlmMode | undefined =>
-  config.testLlm && ['match', 'mismatch', 'delay', 'fail'].includes(String(b?.llmMode)) ? (b!.llmMode as LlmMode) : undefined
+// 시험용 AI 응답 모드: 시험 환경 + 활성 역할에 test.llm.mode 가 있을 때만. 신입사원의 지정은 버린다 (FR-212, 원칙 II)
+const llmMode = (req: Request): LlmMode | undefined => {
+  const b = req.body as { llmMode?: string } | undefined
+  // SEED_ALLOW_LLM_MODE 는 시드 스크립트 프로세스만 켠다(시험 데이터 생성용, 서버 프로세스에서는 설정하지 않는다)
+  const seed = process.env.SEED_ALLOW_LLM_MODE === '1'
+  if (!config.testLlm || !req.auth || (!seed && !can(req.auth.activeRole, 'test.llm.mode'))) return undefined
+  return ['match', 'mismatch', 'delay', 'fail'].includes(String(b?.llmMode)) ? (b!.llmMode as LlmMode) : undefined
+}
+const isTester = (req: Request) => !!req.auth && can(req.auth.activeRole, 'test.llm.mode')
+const LAST_STEP_ACTION = '최종 제출로 채점을 받으세요'
 
-interface RunRow { run_id: number; trainee_id: number; version_id: number; scenario_id: number; dataset_id: number; assignment_id: number | null; retry_of: number | null; started_at: string; ended_at: string | null; end_kind: string | null }
+interface RunRow { run_id: number; trainee_id: number; version_id: number; scenario_id: number; dataset_id: number; assignment_id: number | null; retry_of: number | null; started_at: string; ended_at: string | null; end_kind: string | null; test_mode: number }
 async function ownRun(runId: number, userId: number): Promise<RunRow> {
-  const r = await db.one<RunRow>('SELECT run_id, trainee_id, version_id, scenario_id, dataset_id, assignment_id, retry_of, started_at, ended_at, end_kind FROM practice_run WHERE run_id=?', [runId])
+  const r = await db.one<RunRow>('SELECT run_id, trainee_id, version_id, scenario_id, dataset_id, assignment_id, retry_of, started_at, ended_at, end_kind, test_mode FROM practice_run WHERE run_id=?', [runId])
   if (!r || r.trainee_id !== userId) throw notFound('실습을 찾을 수 없습니다') // 타인 이력은 존재도 알리지 않는다
   return r
 }
@@ -50,17 +60,18 @@ practice.get('/runs', requirePermission('practice.run'), async (req, res) => {
       (SELECT GROUP_CONCAT(g.grading_id) FROM mission_grading g WHERE g.run_id=r.run_id) AS grading_ids
     FROM practice_run r JOIN scenario_version v ON v.version_id=r.version_id JOIN scenario s ON s.scenario_id=r.scenario_id
     JOIN v_run_display d ON d.run_id=r.run_id WHERE r.trainee_id=? ORDER BY r.run_id DESC`, [uid])
-  const items = scen.filter((s) => assigned.some((a) => a.scenario_id === s.scenario_id) || s.job_family === me?.job_family).map((s) => {
+  const tester = isTester(req) // 시험 권한 역할은 배정 없이 현재 게시 판 전체 (P2-R6)
+  const items = scen.filter((s) => tester || assigned.some((a) => a.scenario_id === s.scenario_id) || s.job_family === me?.job_family).map((s) => {
     const a = assigned.find((x) => x.scenario_id === s.scenario_id)
     const active = runs.find((r) => r.scenario_id === s.scenario_id && !r.ended_at)
     return {
       ...s, assigned: !!a, assignment_id: a?.assignment_id ?? null, curriculum: a?.curriculum ?? null,
       active_run: active ? { run_id: active.run_id, version_no: active.version_no, started_at: active.started_at, newerVersionAvailable: active.version_id !== s.current_version_id } : null,
-      run_count: runs.filter((r) => r.scenario_id === s.scenario_id).length
+      run_count: runs.filter((r) => r.scenario_id === s.scenario_id).length, testMode: tester
     }
   })
   const dataset = await db.one('SELECT dataset_id FROM loaded_dataset ORDER BY dataset_id DESC LIMIT 1')
-  res.json({ scenarios: items, history: runs, datasetAvailable: !!dataset })
+  res.json({ scenarios: items, history: runs.map((r) => ({ ...r, testMode: !!r.test_mode })), datasetAvailable: !!dataset, testMode: tester })
 })
 
 // 실습 시작. 진행 중 실습이 있으면 409(이어하기 안내), startFresh 면 같은 트랜잭션에서 기존 건을 aborted 로 기록한 뒤 시작
@@ -81,13 +92,14 @@ practice.post('/runs', requirePermission('practice.run'), async (req, res) => {
     if (prev.scenario_id !== sid || !prev.ended_at) throw badRequest('재실습은 같은 시나리오의 종료된 실습에서만 시작합니다')
     retryOf = prev.run_id
   }
-  const asg = await db.one<{ assignment_id: number }>(`SELECT sa.assignment_id FROM session_assignment sa JOIN training_session ts ON ts.training_session_id=sa.training_session_id
+  const testMode = isTester(req)
+  const asg = testMode ? null : await db.one<{ assignment_id: number }>(`SELECT sa.assignment_id FROM session_assignment sa JOIN training_session ts ON ts.training_session_id=sa.training_session_id
     JOIN curriculum_item ci ON ci.curriculum_id=ts.curriculum_id JOIN scenario_version v ON v.version_id=ci.version_id WHERE sa.trainee_id=? AND v.scenario_id=? LIMIT 1`, [uid, sid])
   const runId = await tx(async (c) => {
     if (active) await c.exec("UPDATE practice_run SET ended_at=NOW(), end_kind='aborted' WHERE run_id=?", [active.run_id])
-    return (await c.exec('INSERT INTO practice_run (trainee_id, version_id, dataset_id, assignment_id, retry_of) VALUES (?,?,?,?,?)', [uid, cv.version_id, ds.dataset_id, asg?.assignment_id ?? null, retryOf])).insertId
+    return (await c.exec('INSERT INTO practice_run (trainee_id, version_id, dataset_id, assignment_id, retry_of, test_mode) VALUES (?,?,?,?,?,?)', [uid, cv.version_id, ds.dataset_id, asg?.assignment_id ?? null, retryOf, testMode ? 1 : 0])).insertId
   })
-  res.status(201).json({ runId, versionNo: cv.version_no, abortedRunId: active?.run_id ?? null })
+  res.status(201).json({ runId, versionNo: cv.version_no, abortedRunId: active?.run_id ?? null, testMode })
 })
 
 // 실습 상태와 이어 하기 위치 (S4)
@@ -117,13 +129,55 @@ practice.get('/runs/:id', requirePermission('practice.run'), async (req, res) =>
       feedback: okAttempt ? await turnsOfAttempt(okAttempt.attempt_id) : []
     }
   }
+  // 2차: 단계 판정(FR-201), 마지막 단계 다음 행동(FR-284), 대상 레코드·재표시(FR-251·252)
+  const verdicts = await runVerdicts(run.run_id)
+  const lastId = p.complete ? p.path[p.path.length - 1] : undefined
+  for (const s of v.missions.flatMap((m) => m.steps)) {
+    const st = steps[s.step_id] as { feedback: TurnView[]; verdict?: string } | undefined
+    if (!st) continue
+    st.verdict = verdicts[s.step_id] ?? 'none'
+    if (s.step_id === lastId) st.feedback = lastAction(st.feedback)
+  }
+  const targets = await targetInfo(run, recs)
   const gradings = await db.rows<{ grading_id: number }>('SELECT grading_id FROM mission_grading WHERE run_id=? ORDER BY grading_id', [run.run_id])
   res.json({
-    run: { ...run, version_no: v.version_no, current_version_no: cur?.version_no ?? null, newerVersionAvailable: !!cur && cur.version_id !== run.version_id },
+    run: { ...run, version_no: v.version_no, current_version_no: cur?.version_no ?? null, newerVersionAvailable: !!cur && cur.version_id !== run.version_id, testMode: !!run.test_mode },
     version: v, dataset: [...recs.values()], progress: { path: p.path, currentStepId: p.currentStepId, complete: p.complete }, steps,
-    gradings: await Promise.all(gradings.map((g) => gradingView(g.grading_id))), errorMessages: msgs, testLlm: config.testLlm
+    missions: targets.missions, recall: targets.recall,
+    gradings: await Promise.all(gradings.map((g) => gradingView(g.grading_id))), errorMessages: msgs, testLlm: config.testLlm,
+    canUseTestLlm: config.testLlm && isTester(req)
   })
 })
+
+// 마지막 단계를 제출했으면 표시용 다음 행동은 시스템 문구 (FR-284, P2-R5). AI 원문은 기록에만 남는다
+function lastAction(turns: TurnView[]): TurnView[] {
+  return turns.map((t) => (t.turn_kind === 'submission' ? { ...t, next_action_text: LAST_STEP_ACTION } : t))
+}
+// 미션 대상 레코드와 단계별 재표시 값. 값은 탑재 변환 값만 (원칙 III). 대상이 데이터셋 범위 밖이면 안내만
+async function targetInfo(run: RunRow, recs: Map<number, Record<string, string>>) {
+  const ms = await db.rows<{ mission_no: number; target_record_no: number | null; has_form: number }>(`SELECT m.mission_no, m.target_record_no,
+      EXISTS (SELECT 1 FROM scenario_step s WHERE s.mission_id=m.mission_id AND s.step_type='form') AS has_form
+    FROM scenario_mission m WHERE m.version_id=? ORDER BY m.mission_no`, [run.version_id])
+  const missions = ms.map((m) => {
+    const inRange = m.target_record_no != null && recs.has(m.target_record_no)
+    return {
+      missionNo: m.mission_no, targetRecordNo: inRange ? m.target_record_no : null,
+      targetNotice: !m.has_form || inRange ? null : m.target_record_no == null
+        ? '이 시나리오는 대상 레코드 안내가 없습니다. 문제 문장의 인물을 직접 조회하세요'
+        : `대상 레코드 #${m.target_record_no}가 탑재 데이터에 없습니다. 문제 문장의 인물을 직접 조회하세요`
+    }
+  })
+  const rf = await db.rows<{ step_id: number; mission_no: number; label: string; dataset_field_name: string }>(`SELECT f.step_id, m.mission_no, f.label, f.dataset_field_name FROM step_recall_field f
+    JOIN scenario_step s ON s.step_id=f.step_id JOIN scenario_mission m ON m.mission_id=s.mission_id WHERE m.version_id=? ORDER BY f.step_id, f.sort_no`, [run.version_id])
+  const recall: Record<number, { label: string; value: string }[]> = {}
+  for (const f of rf) {
+    const t = missions.find((m) => m.missionNo === f.mission_no)?.targetRecordNo
+    const val = t != null ? recs.get(t)?.[f.dataset_field_name] : undefined
+    if (val == null) continue
+    ;(recall[f.step_id] ??= []).push({ label: f.label, value: val })
+  }
+  return { missions, recall }
+}
 
 // 단계 제출 (T081). 위반이 있으면 시도와 위반을 보존하고 G4 로 거부한다. 통과하면 분석을 요청한다 (FR-051)
 practice.post('/runs/:id/attempts', requirePermission('practice.run'), async (req, res) => {
@@ -150,7 +204,8 @@ practice.post('/runs/:id/attempts', requirePermission('practice.run'), async (re
   const keep = Object.fromEntries(fields.map((f) => [f.field_key, values[f.field_key] ?? '']))
   const violations = validateAll(fields, keep)
   const attemptId = await tx(async (c) => {
-    const a = (await c.exec('INSERT INTO step_attempt (run_id, step_id, choice_id) VALUES (?,?,?)', [run.run_id, stepId, choiceId])).insertId
+    const recNo = step.step_type === 'form' && Number.isInteger(Number(req.body?.recordNo)) && Number(req.body?.recordNo) > 0 ? Number(req.body.recordNo) : null
+    const a = (await c.exec('INSERT INTO step_attempt (run_id, step_id, choice_id, record_no) VALUES (?,?,?,?)', [run.run_id, stepId, choiceId, recNo])).insertId
     for (const [k, x] of Object.entries(keep)) await c.exec('INSERT INTO step_input_value (attempt_id, field_key, input_value) VALUES (?,?,?)', [a, k, x])
     for (const e of violations) await c.exec('INSERT INTO validation_error (attempt_id, field_key, error_code) VALUES (?,?,?)', [a, e.field_key, e.error_code])
     if (violations.length) await raiseGate(c, 'G4', a, violations.map((e) => `${e.label}(${e.error_code})`).join(', '))
@@ -166,15 +221,17 @@ practice.post('/runs/:id/attempts', requirePermission('practice.run'), async (re
     throw await gateBlock('G4', violations.map((e) => `${e.label}: ${msgs[e.error_code] ?? e.error_code}`).join(' / '),
       { attemptId, violations: violations.map((e) => ({ ...e, message: msgs[e.error_code] ?? e.error_code })) })
   }
-  const feedback = await compose({ attemptId, userId: req.auth!.userId, kind: 'submission', llmMode: llmMode(req.body) })
+  const fb = await compose({ attemptId, userId: req.auth!.userId, kind: 'submission', llmMode: llmMode(req) })
   const after = await progress(run, v)
-  res.status(201).json({ attemptId, feedback, progress: { path: after.path, currentStepId: after.currentStepId, complete: after.complete } })
+  const feedback = after.complete && after.path[after.path.length - 1] === stepId ? lastAction([fb])[0]! : fb
+  const verdict = (await runVerdicts(run.run_id))[stepId] ?? 'submitted'
+  res.status(201).json({ attemptId, feedback, verdict, progress: { path: after.path, currentStepId: after.currentStepId, complete: after.complete } })
 })
 
 // 추가 질문·재분석 (FR-053, A2)
 practice.post('/feedback/compose', requirePermission('practice.run'), async (req, res) => {
   const kind = req.body?.kind === 'question' ? 'question' : 'reanalysis'
-  res.status(201).json(await compose({ attemptId: Number(req.body?.attemptId), userId: req.auth!.userId, kind, question: req.body?.question, llmMode: llmMode(req.body) }))
+  res.status(201).json(await compose({ attemptId: Number(req.body?.attemptId), userId: req.auth!.userId, kind, question: req.body?.question, llmMode: llmMode(req) }))
 })
 practice.get('/feedback/:id', requirePermission('practice.run'), async (req, res) => {
   const owner = await db.num('SELECT r.trainee_id FROM feedback_turn t JOIN step_attempt a ON a.attempt_id=t.attempt_id JOIN practice_run r ON r.run_id=a.run_id WHERE t.turn_id=?', [Number(req.params.id)])
@@ -182,16 +239,16 @@ practice.get('/feedback/:id', requirePermission('practice.run'), async (req, res
   res.json(await turnView(Number(req.params.id)))
 })
 
-// 최종 제출: 종단까지 제출한 뒤에만. 종료 후 미션별 채점 (FR-048, FR-056)
+// 최종 제출: 마지막 단계까지 제출한 뒤에만. 종료 후 미션별 채점 (FR-048, FR-056)
 practice.post('/runs/:id/end', requirePermission('practice.run'), async (req, res) => {
   const run = await ownRun(Number(req.params.id), req.auth!.userId)
   if (run.ended_at) throw conflict('이미 종료된 실습입니다')
   const v = (await loadVersion(run.version_id))!
   const p = await progress(run, v)
-  if (!p.complete) throw conflict('종단까지 모든 단계를 제출해야 최종 제출할 수 있습니다')
+  if (!p.complete) throw conflict('마지막 단계까지 모두 제출해야 최종 제출할 수 있습니다')
   const r = await db.exec("UPDATE practice_run SET ended_at=NOW(), end_kind='finish' WHERE run_id=? AND ended_at IS NULL", [run.run_id])
   if (!r.affectedRows) throw conflict('이미 종료된 실습입니다')
-  const ids = await gradeRun(run.run_id, { llmMode: llmMode(req.body), path: p.path })
+  const ids = await gradeRun(run.run_id, { llmMode: llmMode(req), path: p.path })
   res.json({ ok: true, gradingIds: ids })
 })
 

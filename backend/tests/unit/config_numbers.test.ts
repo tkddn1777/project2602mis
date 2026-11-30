@@ -15,4 +15,11 @@ describe('수치 출처', () => {
   it('.env.example 의 수치 키는 값이 비어 있다', () => {
     for (const k of ['IDLE_TIMEOUT_MIN', 'RETENTION_YEARS', 'LLM_TIMEOUT_SEC', 'INTAKE_MAX_FILE_BYTES']) expect(example).toMatch(new RegExp(`^${k}=\\s*(#.*)?$`, 'm'))
   })
+  it('2차: 결과 화면 수료 기준값은 completion_criteria 에서만 온다 (FR-262, 원칙 IV)', () => {
+    const fe = ['S5AGradingResult.vue'].map((f) => readFileSync(new URL(`../../../frontend/src/pages/${f}`, import.meta.url), 'utf8')).join('\n')
+    const be = readFileSync(new URL('../../src/modules/m10-grading/grading.service.ts', import.meta.url), 'utf8')
+    expect(fe).not.toMatch(/\b80\s*%|>= ?80\b|\b0\.8\b/)
+    expect(be).not.toMatch(/>= ?80\b|\b0\.8\b/)
+    expect(be).toMatch(/FROM completion_criteria/)
+  })
 })

@@ -46,7 +46,7 @@ async function out() { await s.logout(); router.push('/') }
       <RoleSwitcher />
       <button class="ds-btn sm" @click="out">로그아웃</button>
     </div>
-    <button v-else class="ds-btn primary" data-testid="login-open" @click="s.loginOpen = true">로그인</button>
+    <button v-else class="ds-btn primary" data-testid="login-open" @click="s.openLogin($event.currentTarget)">로그인</button>
   </header>
   <div v-if="warning" class="idlebar" role="alert">1분 뒤 무동작으로 자동 로그아웃됩니다. 저장하지 않은 입력이 사라질 수 있습니다. 계속하려면 화면을 클릭하거나 키를 누르세요.</div>
   <div v-if="s.expired && !s.me" class="idlebar wait" role="status">무동작 {{ s.idleMin }}분이 지나 로그아웃되었습니다. 다시 로그인하면 실습은 마지막 제출 단계부터 이어집니다.</div>

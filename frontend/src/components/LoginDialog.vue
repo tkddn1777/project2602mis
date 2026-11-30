@@ -22,6 +22,7 @@ const requested = ref('')
 const busy = ref(false)
 const err = ref('')
 const first = ref<HTMLElement>()
+const downOnScrim = ref(false)
 
 onMounted(async () => {
   try { accts.value = await api<Acct[]>('/auth/test-accounts') } catch (e) { err.value = (e as Error).message }
@@ -51,7 +52,8 @@ async function requestAccess() {
 }
 </script>
 <template>
-  <div class="scrim" @keydown.esc="s.loginOpen = false" @click.self="s.loginOpen = false">
+  <!-- 2차 (FR-291): 바깥 클릭 닫기는 scrim 자체에서 누르고 뗀 경우만(여는 클릭이 닫기로 이어지지 않게), 닫으면 연 버튼으로 초점 복귀 -->
+  <div class="scrim" @keydown.esc="s.closeLogin()" @mousedown.self="downOnScrim = true" @click.self="downOnScrim && s.closeLogin(); downOnScrim = false">
     <div class="dialog login" role="dialog" aria-modal="true" aria-labelledby="lg-t">
       <h2 id="lg-t" ref="first" tabindex="-1">사내 계정(SSO)으로 로그인</h2>
       <p class="sub"><span class="ds-badge wait">시험용 인증</span> 실제 SSO 연동 전이라 비밀번호 없이 시드 계정을 고릅니다. 이름은 마스킹해서 보입니다.</p>
@@ -83,7 +85,7 @@ async function requestAccess() {
         <button class="ds-btn quiet sm" @click="simulateFail">인증 실패 시험 (G3)</button>
         <span style="display:flex;gap:8px;align-items:center">
           <span v-if="!picked" class="muted" style="font-size:12.5px">계정을 먼저 선택하세요</span>
-          <button class="ds-btn" @click="s.loginOpen = false">닫기</button>
+          <button class="ds-btn" @click="s.closeLogin()">닫기</button>
           <button class="ds-btn primary" data-testid="login-submit" :aria-disabled="!picked || busy" @click="picked && !busy && submit()">로그인</button>
         </span>
       </div>

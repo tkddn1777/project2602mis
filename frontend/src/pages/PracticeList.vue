@@ -10,9 +10,9 @@ import NoticeBlock from '../components/NoticeBlock.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 interface Scen { scenario_id: number; code: string; title: string; job_family: string; current_version_no: number; assigned: boolean; curriculum: string | null; run_count: number
   active_run: { run_id: number; version_no: number; started_at: string; newerVersionAvailable: boolean } | null }
-interface Hist { run_id: number; scenario_id: number; code: string; title: string; version_no: number; started_at: string; ended_at: string | null; end_kind: string | null; attempts: number; display_status: string; grading_ids: string | null; retry_of: number | null }
+interface Hist { run_id: number; scenario_id: number; code: string; title: string; version_no: number; started_at: string; ended_at: string | null; end_kind: string | null; attempts: number; display_status: string; grading_ids: string | null; retry_of: number | null; testMode?: boolean }
 const router = useRouter()
-const data = ref<{ scenarios: Scen[]; history: Hist[]; datasetAvailable: boolean } | null>(null)
+const data = ref<{ scenarios: Scen[]; history: Hist[]; datasetAvailable: boolean; testMode?: boolean } | null>(null)
 const err = ref('')
 const confirmFresh = ref<Scen | null>(null)
 const load = async () => { data.value = await api('/runs') }
@@ -28,6 +28,7 @@ const scen = (id: number) => data.value!.scenarios.find((s) => s.scenario_id ===
   <div v-if="data" class="page">
     <h1>내 실습</h1>
     <p class="lead">배정된 시나리오를 연습 화면에서 실습합니다. 단계마다 제출하면 저장되어 언제든 이어서 할 수 있고, 재실습은 횟수 제한이 없습니다.</p>
+    <p v-if="data?.testMode" class="ds-inline-warn" role="note"><b>시험 모드</b> — 시험 환경의 관리자·IT 실습입니다. 게시된 시나리오 전체를 볼 수 있고, 결과는 수료 판정·전문가 검토·성과 집계에 들어가지 않습니다.</p>
     <NoticeBlock v-if="!data.datasetAvailable" label="실습 불가" title="탑재된 실습 데이터가 없어 실습을 시작할 수 없습니다. IT 담당자의 비식별 탑재가 끝나야 합니다." />
     <p v-if="err" role="alert" class="ds-inline-warn">{{ err }}</p>
     <div class="grid">
@@ -55,7 +56,7 @@ const scen = (id: number) => data.value!.scenarios.find((s) => s.scenario_id ===
     <div class="tablewrap"><table class="ds-table">
       <thead><tr><th>#</th><th>시나리오</th><th>판</th><th>시작</th><th>종료</th><th>제출 시도</th><th>상태</th><th>채점 결과</th><th></th></tr></thead>
       <tbody><tr v-for="h in data.history" :key="h.run_id">
-        <td class="mono">{{ h.run_id }}<span v-if="h.retry_of" class="muted small"> ← #{{ h.retry_of }}</span></td><td><span class="mono">{{ h.code }}</span> {{ h.title }}</td><td class="mono">v{{ h.version_no }}</td>
+        <td class="mono">{{ h.run_id }}<span v-if="h.retry_of" class="muted small"> ← #{{ h.retry_of }}</span> <span v-if="h.testMode" class="ds-badge wait">시험 모드</span></td><td><span class="mono">{{ h.code }}</span> {{ h.title }}</td><td class="mono">v{{ h.version_no }}</td>
         <td class="small">{{ fmtDate(h.started_at) }}</td><td class="small">{{ h.ended_at ? fmtDate(h.ended_at) : '-' }}</td><td>{{ h.attempts }}</td>
         <td><StatusBadge :value="!h.ended_at ? 'in_progress' : h.end_kind === 'aborted' ? 'aborted' : h.display_status" /></td>
         <td><router-link v-for="g in (h.grading_ids ?? '').split(',').filter(Boolean)" :key="g" :to="`/gradings/${g}`" class="ds-btn sm quiet">결과 #{{ g }}</router-link></td>

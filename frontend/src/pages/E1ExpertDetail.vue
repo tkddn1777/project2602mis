@@ -20,6 +20,7 @@ interface D {
   line: { score: number | null; line_status: string; deduction_reason: string | null; clause_code: string | null } | null
   submission: { choice: string | null; inputs: Record<string, string> } | null
   grading: { trainee: string; code: string; title: string; version_no: number; display_status: string } | null; resolved: Resolved | null
+  rubricItems?: { criterion_id: number; item_no: number; label: string }[]
 }
 const route = useRoute()
 const router = useRouter()
@@ -30,6 +31,8 @@ const decision = ref<'keep' | 'change'>('keep')
 const score = ref<number | null>(null)
 const clauseId = ref<number | null>(null)
 const reason = ref('')
+// 2차 (FR-266, R2-6): 서술 확정 때 빠진 평가 기준 항목(선택)
+const missing = ref<number[]>([])
 const err = ref(''); const msg = ref('')
 const existing = ref<Resolved | null>(null)
 const drawer = ref<Clause | null>(null)
@@ -54,7 +57,7 @@ async function resolve() {
   err.value = ''; msg.value = ''
   const path = kind === 'withheld' ? `/grading-lines/${id}/resolution` : `/appeals/${id}/resolution`
   try {
-    await post(path, { decision: kind === 'appeal' ? decision.value : undefined, score: needScore.value ? score.value : undefined, clauseId: needScore.value ? clauseId.value : undefined, reason: reason.value })
+    await post(path, { decision: kind === 'appeal' ? decision.value : undefined, score: needScore.value ? score.value : undefined, clauseId: needScore.value ? clauseId.value : undefined, reason: reason.value, missingCriterionIds: kind === 'withheld' && missing.value.length ? missing.value : undefined })
     msg.value = '확정했습니다. 신입사원의 채점 결과와 수료 판정에 반영됩니다.'
     await load()
   } catch (e) {
@@ -109,6 +112,8 @@ const shownResolved = computed(() => existing.value ?? d.value?.resolved ?? null
             <div class="ds-field"><label for="sc">점수 (0~{{ max }})</label><input id="sc" v-model.number="score" class="ds-input" type="number" min="0" :max="max" step="1" /></div>
             <div class="ds-field"><label for="cl">근거 조문</label><select id="cl" v-model.number="clauseId" class="ds-select"><option v-for="c in d.clauses" :key="c.clause_id" :value="c.clause_id">§ {{ c.clause_code }}</option></select></div>
           </div>
+          <fieldset v-if="kind === 'withheld' && d.rubricItems?.length" class="ds-field miss"><legend class="lbl">빠진 평가 기준 항목 (선택 · 신입사원 결과 화면에 표시)</legend>
+            <label v-for="it in d.rubricItems" :key="it.criterion_id" class="ds-check"><input v-model="missing" type="checkbox" :value="it.criterion_id" /> {{ it.item_no }}. {{ it.label }}</label></fieldset>
           <div class="ds-field"><label for="rs">확정 사유 (필수)</label><textarea id="rs" v-model="reason" class="ta" rows="3" maxlength="500"></textarea></div>
           <div class="ds-btnbar"><ReasonButton kind="primary" :reason="why" @click="resolve">확정</ReasonButton><button type="button" class="ds-btn" @click="router.push('/expert/queue')">목록으로</button></div>
           <p class="muted small">확정은 되돌릴 수 없고 이력으로 남습니다. 다른 전문가가 먼저 확정하면 그 결과가 유효합니다.</p>
